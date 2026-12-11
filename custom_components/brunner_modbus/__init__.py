@@ -1,16 +1,14 @@
-"""Brunner Modbus: BRUNNER Energiemanager (BSH/BHZ/EOS) ueber den Brunner Modbus Server
-oder direkt per Modbus TCP."""
+"""Brunner Modbus: BRUNNER Energiemanager (BSH/BHZ/EOS) direkt per Modbus TCP."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, Platform
+from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.exceptions import ConfigEntryError
 
-from .api import BrunnerClient
 from .local import BrunnerLocalClient
 
 try:  # ab HA 2025.8 laedt der Options-Flow (OptionsFlowWithReload) selbst neu
@@ -41,32 +39,28 @@ PLATFORMS: list[Platform] = [
 ]
 
 
-def make_client(hass: HomeAssistant, entry: BrunnerConfigEntry) -> BrunnerClient | BrunnerLocalClient:
-    """Client passend zur Verbindungsart des Eintrags."""
+def make_client(hass: HomeAssistant, entry: BrunnerConfigEntry) -> BrunnerLocalClient:
+    """Modbus-TCP-Client des Eintrags."""
     data = entry.data
-    if data.get(CONF_MODE) == MODE_DIRECT:
+    if data.get(CONF_MODE) != MODE_DIRECT:
+        # bis 1.5.0 gab es den Weg ueber den Brunner Modbus Server (HTTP mit Passwort)
+        raise ConfigEntryError(translation_domain=DOMAIN, translation_key="server_mode_removed")
 
-        def _save(cfg: dict[str, Any]) -> None:
-            hass.config_entries.async_update_entry(
-                entry,
-                options={**entry.options, OPT_DIRECT_GROUPS: cfg["groups"], OPT_DIRECT_SKIP: cfg["skip"]},
-            )
-
-        return BrunnerLocalClient(
-            data[CONF_HOST],
-            data[CONF_PORT],
-            data.get(CONF_UNIT, DEFAULT_UNIT),
-            data.get(CONF_OFFSET, 0),
-            entry.options.get(OPT_DIRECT_GROUPS),
-            entry.options.get(OPT_DIRECT_SKIP),
-            on_save=_save,
-            write=bool(data.get(CONF_WRITE, False)),
+    def _save(cfg: dict[str, Any]) -> None:
+        hass.config_entries.async_update_entry(
+            entry,
+            options={**entry.options, OPT_DIRECT_GROUPS: cfg["groups"], OPT_DIRECT_SKIP: cfg["skip"]},
         )
-    return BrunnerClient(
-        async_get_clientsession(hass),
+
+    return BrunnerLocalClient(
         data[CONF_HOST],
         data[CONF_PORT],
-        data.get(CONF_PASSWORD),
+        data.get(CONF_UNIT, DEFAULT_UNIT),
+        data.get(CONF_OFFSET, 0),
+        entry.options.get(OPT_DIRECT_GROUPS),
+        entry.options.get(OPT_DIRECT_SKIP),
+        on_save=_save,
+        write=bool(data.get(CONF_WRITE, False)),
     )
 
 
@@ -102,8 +96,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BrunnerConfigEntry) -> b
     try:
         await coordinator.async_config_entry_first_refresh()
     except Exception:
-        if isinstance(client, BrunnerLocalClient):
-            await client.close()
+        await client.close()
         raise
     entry.runtime_data = coordinator
     coordinator.hub_device_id = register_hub_device(coordinator)
@@ -121,7 +114,7 @@ async def _async_update_listener(hass: HomeAssistant, entry: BrunnerConfigEntry)
 async def async_unload_entry(hass: HomeAssistant, entry: BrunnerConfigEntry) -> bool:
     """Eintrag entladen."""
     ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if ok and isinstance(entry.runtime_data.client, BrunnerLocalClient):
+    if ok:
         await entry.runtime_data.client.close()
     return ok
 
@@ -135,7 +128,7 @@ async def async_remove_config_entry_device(
         if domain != DOMAIN:
             continue
         if ident == entry.entry_id:
-            return False  # der Server bzw. die Verbindung selbst
+            return False  # die Verbindung selbst
         if ident.startswith(prefix):
             return ident[len(prefix):] not in entry.runtime_data.live_groups()
     return True

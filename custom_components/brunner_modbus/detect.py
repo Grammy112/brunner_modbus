@@ -1,7 +1,7 @@
 """Automatische Erkennung der verbauten Komponenten.
 
-Der Server liest ueber seine eine Modbus-Verbindung (/scan) die Register jeder Gruppe der
-Registerkarte direkt vom Energiemanager. Eine Gruppe gilt als verbaut, wenn das Geraet ihre
+Die Register jeder Gruppe der Registerkarte werden ueber die Modbus-Verbindung direkt vom
+Energiemanager gelesen. Eine Gruppe gilt als verbaut, wenn das Geraet ihre
 Register beantwortet und die Werte plausibel aussehen:
 
   * Temperatur (°C) zwischen -40 und 150 °C und kein Platzhalter (0, 0x7FFF, 0x8000, 0xFFFF)
@@ -20,7 +20,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .api import BrunnerClient, BrunnerModbusError
+from .errors import BrunnerModbusError
+from .local import BrunnerLocalClient
 
 MAX_BLOCK = 125
 PLACEHOLDERS = {0x7FFF, 0x8000, 0xFFFF}
@@ -94,7 +95,7 @@ def _blocks(regs: list[int]) -> list[tuple[int, int]]:
     return out
 
 
-async def _read(client: BrunnerClient, kind: str, regs: list[int]) -> dict[int, int | None]:
+async def _read(client: BrunnerLocalClient, kind: str, regs: list[int]) -> dict[int, int | None]:
     """Liest Register; None = Geraet lehnt das Register ab."""
     values: dict[int, int | None] = {}
     for start, end in _blocks(regs):
@@ -142,7 +143,7 @@ def evaluate(group: str, info: dict[str, Any], values: dict[tuple[str, int], int
 
 
 async def detect(
-    client: BrunnerClient,
+    client: BrunnerLocalClient,
     register_map: dict[str, Any],
     progress: Callable[[float], Awaitable[None] | None] | None = None,
 ) -> dict[str, GroupResult]:

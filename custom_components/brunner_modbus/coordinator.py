@@ -1,4 +1,4 @@
-"""DataUpdateCoordinator fuer den Brunner Modbus Server."""
+"""DataUpdateCoordinator fuer den Energiemanager (Modbus TCP)."""
 
 from __future__ import annotations
 
@@ -11,16 +11,12 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import (
-    BrunnerAuthError,
-    BrunnerClient,
+from .errors import (
     BrunnerConnectionError,
-    BrunnerForbiddenError,
 )
-from .local import ir_regs, live_key
+from .local import BrunnerLocalClient, ir_regs, live_key
 from .const import CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL, DOMAIN, STALE_AFTER
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,19 +26,19 @@ type BrunnerConfigEntry = ConfigEntry[BrunnerCoordinator]
 
 @dataclass
 class BrunnerData:
-    """Ein Abruf vom Server."""
+    """Ein Abruf vom Energiemanager."""
 
     health: dict[str, Any] = field(default_factory=dict)
     values: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def last_ok(self) -> float | None:
-        """Zeitpunkt der letzten erfolgreichen Geraeteabfrage des Servers."""
+        """Zeitpunkt der letzten erfolgreichen Geraeteabfrage."""
         return self.health.get("last_ok")
 
     @property
     def device_ok(self) -> bool:
-        """True, wenn der Server den Energiemanager zuletzt erreicht hat."""
+        """True, wenn der Energiemanager zuletzt erreicht wurde."""
         last_ok = self.last_ok
         return (
             bool(self.health.get("configured"))
@@ -52,12 +48,12 @@ class BrunnerData:
 
 
 class BrunnerCoordinator(DataUpdateCoordinator[BrunnerData]):
-    """Fragt /health und /live des Servers ab."""
+    """Fragt den Energiemanager per Modbus TCP ab."""
 
     config_entry: BrunnerConfigEntry
 
     def __init__(
-        self, hass: HomeAssistant, entry: BrunnerConfigEntry, client: BrunnerClient | Any
+        self, hass: HomeAssistant, entry: BrunnerConfigEntry, client: BrunnerLocalClient
     ) -> None:
         super().__init__(
             hass,
@@ -74,24 +70,15 @@ class BrunnerCoordinator(DataUpdateCoordinator[BrunnerData]):
         # Schluessel wie in live ("3141", bei IR/HR-Kollision "3185h") -> Registerkarten-Eintrag
         self.registers: dict[str, dict[str, Any]] = {}
         self.write_enabled = False
-        self.server_config: dict[str, Any] = {}
-        # Registry-ID des Server-/Verbindungsgeraets (via_device_id der Komponenten)
+        self.current_config: dict[str, Any] = {}
+        # Registry-ID des Verbindungsgeraets (via_device_id der Komponenten)
         self.hub_device_id: str | None = None
 
     async def _async_setup(self) -> None:
-        """Einmalig beim Start: Registerkarte und (mit Passwort) Server-Konfiguration."""
+        """Einmalig beim Start: Registerkarte und gewaehlte Geraete/Register."""
         try:
             self.register_map = await self.client.register_map()
-            if self.client.has_password:
-                self.server_config = await self.client.server_config()
-        except BrunnerAuthError as err:
-            raise ConfigEntryAuthFailed(
-                translation_domain=DOMAIN, translation_key="auth_failed"
-            ) from err
-        except BrunnerForbiddenError as err:
-            raise UpdateFailed(
-                translation_domain=DOMAIN, translation_key="forbidden"
-            ) from err
+            self.current_config = await self.client.current_config()
         except BrunnerConnectionError as err:
             raise UpdateFailed(
                 translation_domain=DOMAIN,
@@ -104,17 +91,13 @@ class BrunnerCoordinator(DataUpdateCoordinator[BrunnerData]):
             for group, grp in self.register_map.items()
             for reg in grp.get("registers", [])
         }
-        self.write_enabled = bool(self.server_config.get("write"))
+        self.write_enabled = bool(self.current_config.get("write"))
 
     async def _async_update_data(self) -> BrunnerData:
         try:
             health, live = await asyncio.gather(
                 self.client.health(), self.client.live()
             )
-        except BrunnerForbiddenError as err:
-            raise UpdateFailed(
-                translation_domain=DOMAIN, translation_key="forbidden"
-            ) from err
         except BrunnerConnectionError as err:
             raise UpdateFailed(
                 translation_domain=DOMAIN,
@@ -124,9 +107,9 @@ class BrunnerCoordinator(DataUpdateCoordinator[BrunnerData]):
         return BrunnerData(health=health, values=live.get("values") or {})
 
     @property
-    def server_groups(self) -> list[str] | None:
-        """Geraete, die der Server abfragt (nur mit Passwort bekannt)."""
-        groups = self.server_config.get("groups")
+    def polled_groups(self) -> list[str] | None:
+        """Geraete, die abgefragt werden."""
+        groups = self.current_config.get("groups")
         return list(groups) if isinstance(groups, list) else None
 
     def live_groups(self) -> set[str]:

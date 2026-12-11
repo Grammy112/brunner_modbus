@@ -1,14 +1,13 @@
-"""Direktverbindung zum Energiemanager per Modbus TCP (ohne Brunner Modbus Server).
+"""Direktverbindung zum Energiemanager per Modbus TCP.
 
-Uebernimmt den schlanken, rein lesenden Modbus-Client aus Version 0.2 und liefert dieselben
-Antworten wie der Server (health, live, map, scan, Konfiguration). Dadurch arbeiten Koordinator,
-Entitaeten, Erkennung und Geraete-/Registerauswahl in beiden Verbindungsarten gleich.
+Schlanker Modbus-Client (Funktionen 3, 4 und 6) mit den Abfragen, die Koordinator, Entitaeten,
+Erkennung und Geraete-/Registerauswahl brauchen (health, live, map, scan, Konfiguration).
 
-Hinweis: In dieser Verbindungsart ist Home Assistant der Modbus-Client am Geraet. Viele
-Energiemanager vertragen nur eine Verbindung; daneben sollte kein Server das Geraet abfragen.
+Home Assistant ist der Modbus-Client am Geraet. Viele
+Energiemanager vertragen nur eine Verbindung; daneben sollte kein anderes Programm das Geraet abfragen.
 Schreiben (Modbus-Funktion 6) ist nur moeglich, wenn es beim Einrichten eingeschaltet wurde, und
 nur auf Holding-Register, die die Registerkarte als schreibbar fuehrt, innerhalb ihres Bereichs
-(wie der Server mit BR_WRITE=1).
+(nur mit "Schreiben erlauben").
 """
 
 from __future__ import annotations
@@ -21,10 +20,10 @@ import struct
 import time
 from typing import Any
 
-from .api import BrunnerConnectionError, BrunnerModbusError, BrunnerWriteError
+from .errors import BrunnerConnectionError, BrunnerModbusError, BrunnerWriteError
 
 DEFAULT_GROUPS = ["bsh", "bhz"]
-REQUEST_PAUSE = 0.1  # Sekunden zwischen zwei Anfragen, wie im Server
+REQUEST_PAUSE = 0.1  # Sekunden zwischen zwei Anfragen
 BLOCK_GAP = 8
 BLOCK_LEN = 60
 
@@ -174,7 +173,7 @@ class _ModbusTcp:
 
 
 class BrunnerLocalClient:
-    """Gleiche Schnittstelle wie BrunnerClient, aber direkt per Modbus TCP am Geraet."""
+    """Liest und schreibt den Energiemanager direkt per Modbus TCP."""
 
     is_local = True
 
@@ -215,17 +214,6 @@ class BrunnerLocalClient:
         self._poll_lock = asyncio.Lock()
         self._polled_at = 0.0
 
-    # ---------------------------------------------------------------- wie BrunnerClient
-    @property
-    def base_url(self) -> str:
-        """Keine Weboberflaeche im Direktmodus."""
-        return ""
-
-    @property
-    def has_password(self) -> bool:
-        """Konfiguration (Geraete, Register) liegt in Home Assistant und braucht kein Passwort."""
-        return True
-
     async def health(self) -> dict[str, Any]:
         await self._ensure_polled()
         return dict(self._state) | {"configured": True}
@@ -237,7 +225,7 @@ class BrunnerLocalClient:
     async def register_map(self) -> dict[str, Any]:
         return self._map
 
-    async def server_config(self) -> dict[str, Any]:
+    async def current_config(self) -> dict[str, Any]:
         return {k: (list(v) if isinstance(v, list) else v) for k, v in self._config.items()}
 
     async def save_config(self, changes: dict[str, Any]) -> dict[str, Any]:
@@ -250,13 +238,13 @@ class BrunnerLocalClient:
             self._config["skip"] = {g: sorted(int(r) for r in v) for g, v in changes["skip"].items()}
         self._polled_at = 0.0  # beim naechsten Abruf neu lesen
         if self._on_save is not None:
-            res = self._on_save(await self.server_config())
+            res = self._on_save(await self.current_config())
             if asyncio.iscoroutine(res):
                 await res
-        return await self.server_config()
+        return await self.current_config()
 
     async def write(self, reg: int, value: float) -> None:
-        """Wert wie der Server pruefen, umrechnen und per Funktion 6 schreiben."""
+        """Wert pruefen, umrechnen und per Funktion 6 schreiben."""
         if not self._config["write"]:
             raise BrunnerWriteError("Schreiben ist in dieser Direktverbindung ausgeschaltet")
         meta = self._writable.get(int(reg))
@@ -363,7 +351,7 @@ class BrunnerLocalClient:
                 "value": val, "unit": e["unit"], "text": text,
                 "writable": self._config["write"] and e["reg"] in self._writable and e["kind"] == "HR",
             }
-        # 32-Bit-Summen aus (Low)/(High), wie im Server
+        # 32-Bit-Summen aus (Low)/(High)
         for k, e in list(live.items()):
             if not e["name"].endswith("(Low)"):
                 continue

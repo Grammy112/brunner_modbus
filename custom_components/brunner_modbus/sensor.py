@@ -1,4 +1,4 @@
-"""Sensoren: Messwerte des Energiemanagers und Diagnose des Servers."""
+"""Sensoren: Messwerte des Energiemanagers und Diagnose der Verbindung."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from .entity import (
     BrunnerEntity,
     BrunnerRegisterEntity,
     add_register_entities,
-    server_device_info,
+    hub_device_info,
 )
 
 # Lesende Entitaeten ueber den Coordinator: keine Begrenzung noetig
@@ -142,7 +142,7 @@ class BrunnerRegisterSensor(BrunnerRegisterEntity, SensorEntity):
 
 @dataclass(frozen=True, kw_only=True)
 class BrunnerDiagnosticSensorDescription(SensorEntityDescription):
-    """Beschreibung eines Diagnose-Sensors des Servers."""
+    """Beschreibung eines Diagnose-Sensors der Verbindung."""
 
     value_fn: Callable[[BrunnerData], Any]
 
@@ -201,7 +201,7 @@ DIAGNOSTIC_SENSORS: tuple[BrunnerDiagnosticSensorDescription, ...] = (
 
 
 class BrunnerDiagnosticSensor(BrunnerEntity, SensorEntity):
-    """Status der Abfragen des Servers (aus /health)."""
+    """Status der Abfragen (health)."""
 
     entity_description: BrunnerDiagnosticSensorDescription
 
@@ -213,7 +213,7 @@ class BrunnerDiagnosticSensor(BrunnerEntity, SensorEntity):
         super().__init__(coordinator)
         self.entity_description = description
         self._attr_unique_id = f"{coordinator.config_entry.entry_id}_{description.key}"
-        self._attr_device_info = server_device_info(coordinator)
+        self._attr_device_info = hub_device_info(coordinator)
 
     @property
     def native_value(self) -> Any:

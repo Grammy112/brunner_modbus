@@ -18,6 +18,13 @@ Das passende Dashboard: [Brunner Dashboard](https://github.com/Grammy112/brunner
 
 # Änderungen
 
+## 1.6.0
+
+- Nur noch Direktverbindung per Modbus TCP. Der Weg über den Brunner Modbus Server (HTTP mit Passwort) ist entfallen, damit auch das Passwortfeld, die Auswahl der Verbindungsart und das erneute Anmelden.
+- Einrichten und „Neu konfigurieren“ öffnen direkt die Modbus-Einstellungen: Adresse, Port, Unit-ID, Offset, verbaute Komponenten, Schreiben erlauben, automatische Erkennung.
+- Ein noch vorhandener Eintrag aus dem Servermodus startet nicht mehr und meldet das. Unter ⋮ › Neu konfigurieren die Adresse des Energiemanagers eintragen; Entitäten und IDs bleiben erhalten.
+- Das Verbindungsgerät heißt jetzt „Brunner Modbus“ statt „Brunner Modbus Server“.
+
 ## 1.5.0
 
 - Heizkreis 2 "Sommer ab" liest jetzt Register HR3185 (vorher HR3163). Die Entität behält ID und Zuordnungen.
@@ -34,14 +41,11 @@ Neu: Schreiben auch in der Direktverbindung (Modbus TCP am Gerät).
 - Beim Einrichten bzw. unter "Neu konfigurieren > Direkt per Modbus TCP" den Schalter
   "Schreiben erlauben" einschalten (Standard: aus).
 - Dann werden Heizkreis ein/aus, wärmer/kälter, Sommer ab, Taster Zirkulation und
-  Sperrkontakt PV zu Schaltern bzw. Zahlen, wie über den Server mit BR_WRITE=1.
+  Sperrkontakt PV zu Schaltern bzw. Zahlen.
 - Geschrieben wird nur auf Holding-Register, die das Brunner-Dokument freigibt, nur innerhalb
   ihres Bereichs (Modbus-Funktion 6). Danach liest die Integration den Wert neu ein.
 - Am echten Gerät erst nach einem Test einschalten (z. B. mit dem Brunner Simulator).
 
-Verbindungsart (seit 1.3.0), beim Einrichten und unter "Neu konfigurieren":
-- Über den Brunner Modbus Server (HTTP, Port meist 8122).
-- Direkt per Modbus TCP am Gerät (z. B. 192.168.1.50 / Port 502 oder 1502).
 
 Installation (HACS / Marketplace):
 1. ⋮ > Benutzerdefinierte Repositorys > URL dieses Repositorys, Typ Integration.
@@ -51,5 +55,4 @@ Installation (HACS / Marketplace):
 Direktverbindung: Adresse und Modbus-Port des Geräts, Unit-ID (meist 1), Offset (0, bei
 verschobenen Werten -1), verbaute Komponenten, Schreiben erlauben. Geräte und Register später
 unter Konfigurieren.
-Viele Geräte erlauben nur eine Modbus-Verbindung: daneben keinen Server auf das Gerät loslassen.
-Entitäts-IDs bleiben beim Umstellen der Verbindungsart gleich.
+Viele Geräte erlauben nur eine Modbus-Verbindung: daneben kein anderes Programm das Gerät abfragen lassen.

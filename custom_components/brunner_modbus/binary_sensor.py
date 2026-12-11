@@ -17,7 +17,7 @@ from .entity import (
     BrunnerRegisterEntity,
     add_register_entities,
     is_on_value,
-    server_device_info,
+    hub_device_info,
 )
 
 PARALLEL_UPDATES = 0
@@ -61,7 +61,7 @@ class BrunnerRegisterBinarySensor(BrunnerRegisterEntity, BinarySensorEntity):
 
 
 class BrunnerDeviceConnectivity(BrunnerEntity, BinarySensorEntity):
-    """Erreicht der Server den Energiemanager?"""
+    """Ist der Energiemanager erreichbar?"""
 
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -70,9 +70,9 @@ class BrunnerDeviceConnectivity(BrunnerEntity, BinarySensorEntity):
     def __init__(self, coordinator: BrunnerCoordinator) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.config_entry.entry_id}_device_connected"
-        self._attr_device_info = server_device_info(coordinator)
+        self._attr_device_info = hub_device_info(coordinator)
 
     @property
     def is_on(self) -> bool:
-        """True, wenn die letzte Geraeteabfrage des Servers aktuell ist."""
+        """True, wenn die letzte Geraeteabfrage aktuell ist."""
         return self.coordinator.data.device_ok

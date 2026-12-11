@@ -1,13 +1,6 @@
 {
   "config": {
     "step": {
-      "reauth_confirm": {
-        "title": "Re-authenticate",
-        "description": "The Brunner Modbus Server ({host}) rejected the password. Please enter the current password of the server configuration.",
-        "data": {
-          "password": "Password"
-        }
-      },
       "detect_result": {
         "title": "Detected devices",
         "description": "{found} devices detected (✅). Please check and adjust:\n\n{results}",
@@ -16,36 +9,12 @@
           "skip_silent": "Disable registers without response ({silent})"
         },
         "data_description": {
-          "skip_silent": "The server then stops polling registers the device does not answer."
+          "skip_silent": "Registers the device does not answer will no longer be polled."
         }
       },
       "user": {
         "title": "Brunner Modbus",
-        "description": "How should Home Assistant read the BRUNNER energy manager?",
-        "menu_options": {
-          "server": "Via the Brunner Modbus Server (HTTP)",
-          "direct": "Directly via Modbus TCP"
-        }
-      },
-      "server": {
-        "title": "Brunner Modbus Server",
-        "description": "Connect to the Brunner Modbus Server (reads the BRUNNER energy manager via Modbus TCP). Home Assistant only polls the server, never the device itself.",
-        "data": {
-          "host": "Host",
-          "port": "Port",
-          "password": "Password (optional)",
-          "detect": "Detect devices automatically"
-        },
-        "data_description": {
-          "host": "IP address or hostname of the server, e.g. 192.168.188.213",
-          "port": "Port of the Brunner Modbus Server, usually 8122 (not the device's Modbus port).",
-          "password": "Password of the server configuration. Only needed to switch heating circuits or change values (the server also needs BR_WRITE=1).",
-          "detect": "The server reads all known registers over its Modbus connection and suggests the installed devices. Requires the password."
-        }
-      },
-      "direct": {
-        "title": "Directly via Modbus TCP",
-        "description": "Home Assistant reads the energy manager itself, without the Brunner Modbus Server (like version 0.2). Writing only if enabled below. Many devices allow only one Modbus connection: no server should poll the device at the same time.",
+        "description": "Home Assistant reads the BRUNNER energy manager directly via Modbus TCP. Writing only if enabled below. Many devices allow only one Modbus connection: no other program should poll the device at the same time.",
         "data": {
           "host": "Energy manager address",
           "port": "Modbus port",
@@ -67,26 +36,7 @@
       },
       "reconfigure": {
         "title": "Change connection",
-        "description": "Choose the connection type. Entities are kept when switching.",
-        "menu_options": {
-          "reconfigure_server": "Via the Brunner Modbus Server (HTTP)",
-          "reconfigure_direct": "Directly via Modbus TCP"
-        }
-      },
-      "reconfigure_server": {
-        "title": "Change Brunner Modbus Server",
-        "data": {
-          "host": "Host",
-          "port": "Port",
-          "password": "Password (leave empty to keep)"
-        },
-        "data_description": {
-          "port": "Port of the Brunner Modbus Server, usually 8122 (not the device's Modbus port)."
-        }
-      },
-      "reconfigure_direct": {
-        "title": "Change direct connection",
-        "description": "Home Assistant reads the energy manager itself, without the Brunner Modbus Server (like version 0.2). Writing only if enabled below. Many devices allow only one Modbus connection: no server should poll the device at the same time.",
+        "description": "Home Assistant reads the BRUNNER energy manager directly via Modbus TCP. Writing only if enabled below. Many devices allow only one Modbus connection: no other program should poll the device at the same time.",
         "data": {
           "host": "Energy manager address",
           "port": "Modbus port",
@@ -106,22 +56,16 @@
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to the server.",
-      "forbidden": "The server rejects Home Assistant's IP address (BR_ALLOW in /etc/brunner-modbus/brunner.env).",
-      "invalid_auth": "Wrong password, password not set yet, or temporarily locked after failed attempts.",
       "unknown": "Unexpected error.",
       "nothing_found": "No device clearly detected. The current selection is preselected.",
-      "save_failed": "The server rejected the change.",
+      "save_failed": "The change could not be saved.",
       "no_groups": "Select at least one device.",
-      "detect_needs_password": "Automatic detection needs the server password.",
       "cannot_connect_direct": "The energy manager does not answer via Modbus TCP (check address, port, unit ID; is another Modbus client connected?)."
     },
     "abort": {
       "already_configured": "This connection is already configured.",
-      "reauth_successful": "Re-authentication was successful.",
       "reconfigure_successful": "Reconfiguration was successful.",
-      "detect_invalid_auth": "Automatic detection not possible: the server rejects the password.",
-      "detect_cannot_connect": "Automatic detection not possible: the server cannot reach the energy manager or does not answer."
+      "detect_cannot_connect": "Automatic detection not possible: the energy manager does not answer via Modbus TCP."
     },
     "progress": {
       "detect": "Reading the registers of all known devices from the energy manager. This takes a few seconds up to a minute."
@@ -145,7 +89,7 @@
           "scan_interval": "Polling interval"
         },
         "data_description": {
-          "scan_interval": "How often Home Assistant polls the server. Use the same interval as the server; faster brings no new values."
+          "scan_interval": "How often Home Assistant polls the energy manager via Modbus TCP. 30 seconds is usually enough; shorter intervals put more load on the device."
         }
       },
       "devices": {
@@ -164,7 +108,7 @@
       },
       "register_select": {
         "title": "Registers: {device}",
-        "description": "Checked = the server polls this register ({total} available). ✎ = writable. Fewer registers shorten polling of the energy manager.",
+        "description": "Checked = this register is polled ({total} available). ✎ = writable. Fewer registers shorten polling of the energy manager.",
         "data": {
           "registers": "Registers"
         }
@@ -177,22 +121,18 @@
           "skip_silent": "Disable registers without response ({silent})"
         },
         "data_description": {
-          "skip_silent": "The server then stops polling registers the device does not answer."
+          "skip_silent": "Registers the device does not answer will no longer be polled."
         }
       }
     },
     "abort": {
-      "password_required": "This needs the password of the Brunner Modbus Server. Enter it under ⋮ › Reconfigure.",
-      "invalid_auth": "The server rejects the stored password.",
-      "cannot_connect": "The Brunner Modbus Server cannot be reached.",
-      "detect_invalid_auth": "Automatic detection not possible: the server rejects the password.",
-      "detect_cannot_connect": "Automatic detection not possible: the server cannot reach the energy manager or does not answer."
+      "cannot_connect": "The energy manager does not answer via Modbus TCP.",
+      "detect_cannot_connect": "Automatic detection not possible: the energy manager does not answer via Modbus TCP."
     },
     "error": {
       "no_groups": "Select at least one device.",
       "no_registers": "Select at least one register.",
-      "save_failed": "The server rejected the change.",
-      "invalid_auth": "The server rejects the stored password.",
+      "save_failed": "The change could not be saved.",
       "nothing_found": "No device clearly detected. The current selection is preselected."
     },
     "progress": {
@@ -228,16 +168,13 @@
   },
   "exceptions": {
     "cannot_connect": {
-      "message": "Brunner Modbus Server not reachable: {error}"
-    },
-    "forbidden": {
-      "message": "The Brunner Modbus Server rejects Home Assistant's IP address (BR_ALLOW)."
-    },
-    "auth_failed": {
-      "message": "Authentication with the Brunner Modbus Server failed. Please renew the password in the integration."
+      "message": "Energy manager not reachable via Modbus TCP: {error}"
     },
     "write_failed": {
       "message": "Could not write {name}: {error}"
+    },
+    "server_mode_removed": {
+      "message": "Connecting through the Brunner Modbus Server was removed in version 1.6.0. Please enter the energy manager's address for the direct Modbus TCP connection under ⋮ › Reconfigure; entities are kept."
     }
   }
 }

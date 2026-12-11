@@ -1,7 +1,6 @@
 """Schalter: freigegebene Ein/Aus-Register (Heizkreis ein/aus, Zirkulation, PV-Sperrkontakt).
 
-Gibt es nur, wenn Schreiben erlaubt ist: ueber den Server mit Passwort und BR_WRITE=1,
-in der Direktverbindung mit eingeschaltetem "Schreiben erlauben".
+Gibt es nur, wenn in der Verbindung "Schreiben erlauben" eingeschaltet ist.
 """
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ from .coordinator import BrunnerConfigEntry
 from .entity import BrunnerRegisterEntity, add_register_entities, is_on_value, on_off_raw
 from .write import async_write_register
 
-# Schreibbefehle nacheinander an den Server
+# Schreibbefehle nacheinander an das Geraet
 PARALLEL_UPDATES = 1
 
 

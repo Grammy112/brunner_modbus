@@ -1,7 +1,6 @@
 """Zahlen: freigegebene Einstellwerte (Heizkreis waermer/kaelter, Sommer ab).
 
-Gibt es nur, wenn Schreiben erlaubt ist: ueber den Server mit Passwort und BR_WRITE=1,
-in der Direktverbindung mit eingeschaltetem "Schreiben erlauben".
+Gibt es nur, wenn in der Verbindung "Schreiben erlauben" eingeschaltet ist.
 """
 
 from __future__ import annotations
@@ -30,7 +29,7 @@ async def async_setup_entry(
 
 
 class BrunnerRegisterNumber(BrunnerRegisterEntity, NumberEntity):
-    """Einstellbares Holding Register mit Wertebereich laut Server."""
+    """Einstellbares Holding Register mit Wertebereich laut Registerkarte."""
 
     _attr_mode = NumberMode.BOX
 

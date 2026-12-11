@@ -21,7 +21,7 @@ Platform = Literal["sensor", "binary_sensor", "switch", "number"]
 def register_meta(coordinator: BrunnerCoordinator, key: str) -> dict[str, Any]:
     """Live-Eintrag ergaenzt um die Registerkarte (values, div, range).
 
-    Schluessel mit "+" sind 32-Bit-Summen, die der Server aus (Low)/(High) bildet; sie haben
+    Schluessel mit "+" sind 32-Bit-Summen, gebildet aus (Low)/(High); sie haben
     keinen eigenen Eintrag in der Registerkarte.
     """
     live = coordinator.data.values.get(key, {}) if coordinator.data else {}
@@ -68,7 +68,7 @@ def platform_for(coordinator: BrunnerCoordinator, key: str) -> Platform:
 
 
 def group_device_info(coordinator: BrunnerCoordinator, group: str) -> DeviceInfo:
-    """Ein Geraet je Komponente (BSH, BHZ, EOS ...), angehaengt an den Server."""
+    """Ein Geraet je Komponente (BSH, BHZ, EOS ...), angehaengt an das Verbindungsgeraet."""
     entry = coordinator.config_entry
     title = coordinator.group_title(group)
     return DeviceInfo(
@@ -79,42 +79,31 @@ def group_device_info(coordinator: BrunnerCoordinator, group: str) -> DeviceInfo
         model=title,
         # seit HA 2026.7: via_device_id statt via_device (faellt mit 2027.8 weg)
         via_device_id=coordinator.hub_device_id,
-        configuration_url=_url(coordinator, "/dash"),
     )
 
 
-def _url(coordinator: BrunnerCoordinator, path: str) -> str | None:
-    """Weboberflaeche des Servers; im Direktmodus gibt es keine."""
-    base = coordinator.client.base_url
-    return base + path if base else None
-
-
 def register_hub_device(coordinator: BrunnerCoordinator) -> str:
-    """Legt das Geraet fuer Server bzw. Direktverbindung an (vor den Komponenten-Geraeten,
+    """Legt das Geraet fuer die Modbus-Verbindung an (vor den Komponenten-Geraeten,
     die per via_device_id darauf zeigen) und gibt seine Registry-ID zurueck."""
     entry = coordinator.config_entry
-    local = getattr(coordinator.client, "is_local", False)
     device = dr.async_get(coordinator.hass).async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, entry.entry_id)},
-        name="Brunner Modbus Server",
+        name="Brunner Modbus",
         manufacturer=MANUFACTURER,
-        model="Direktverbindung (Modbus TCP)" if local else "Energiemanager (Modbus TCP)",
-        configuration_url=_url(coordinator, "/"),
+        model="Energiemanager (Modbus TCP)",
     )
     return device.id
 
 
-def server_device_info(coordinator: BrunnerCoordinator) -> DeviceInfo:
-    """Das Geraet fuer den Server bzw. die Direktverbindung (Diagnose-Entitaeten)."""
+def hub_device_info(coordinator: BrunnerCoordinator) -> DeviceInfo:
+    """Das Geraet fuer die Modbus-Verbindung (Diagnose-Entitaeten)."""
     entry = coordinator.config_entry
-    local = getattr(coordinator.client, "is_local", False)
     return DeviceInfo(
         identifiers={(DOMAIN, entry.entry_id)},
-        name="Brunner Modbus Server",
+        name="Brunner Modbus",
         manufacturer=MANUFACTURER,
-        model="Direktverbindung (Modbus TCP)" if local else "Energiemanager (Modbus TCP)",
-        configuration_url=_url(coordinator, "/"),
+        model="Energiemanager (Modbus TCP)",
     )
 
 
@@ -125,7 +114,7 @@ class BrunnerEntity(CoordinatorEntity[BrunnerCoordinator]):
 
 
 class BrunnerRegisterEntity(BrunnerEntity):
-    """Entitaet fuer genau ein Register (bzw. eine 32-Bit-Summe) des Servers."""
+    """Entitaet fuer genau ein Register (bzw. eine 32-Bit-Summe)."""
 
     def __init__(self, coordinator: BrunnerCoordinator, key: str) -> None:
         super().__init__(coordinator)
@@ -152,7 +141,7 @@ class BrunnerRegisterEntity(BrunnerEntity):
 
     @property
     def available(self) -> bool:
-        """Nur verfuegbar, wenn der Server das Geraet zuletzt erreicht hat und ein Wert da ist."""
+        """Nur verfuegbar, wenn das Geraet zuletzt erreicht wurde und ein Wert da ist."""
         return (
             super().available
             and self.coordinator.data.device_ok
@@ -169,7 +158,7 @@ def add_register_entities(
 ) -> None:
     """Legt Entitaeten fuer alle Register dieser Plattform an, auch spaeter hinzukommende.
 
-    Welche Register es gibt, haengt von den im Server gewaehlten Komponenten ab. Kommen dort
+    Welche Register es gibt, haengt von den gewaehlten Komponenten ab. Kommen dort
     welche hinzu (oder ist der Energiemanager erst spaeter erreichbar), erscheinen die neuen
     Entitaeten beim naechsten Abruf.
     """

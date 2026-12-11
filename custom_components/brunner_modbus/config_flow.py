@@ -14,9 +14,8 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
     NumberSelector,
@@ -26,18 +25,9 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
-    TextSelector,
-    TextSelectorConfig,
-    TextSelectorType,
 )
 
-from .api import (
-    BrunnerAuthError,
-    BrunnerClient,
-    BrunnerConnectionError,
-    BrunnerError,
-    BrunnerForbiddenError,
-)
+from .errors import BrunnerError
 from .detect import GroupResult, detect
 from .const import (
     CONF_MODE,
@@ -46,14 +36,12 @@ from .const import (
     CONF_UNIT,
     CONF_WRITE,
     DEFAULT_DIRECT_PORT,
-    DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_UNIT,
     DOMAIN,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
     MODE_DIRECT,
-    MODE_SERVER,
     OPT_DIRECT_GROUPS,
     OPT_DIRECT_SKIP,
     REFRESH_AFTER_CONFIG,
@@ -76,22 +64,6 @@ except ImportError:  # aeltere Versionen: Update-Listener in __init__.py
     OPTIONS_RELOAD_BUILTIN = False
 
 _LOGGER = logging.getLogger(__name__)
-
-_PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
-
-
-def _user_schema(defaults: Mapping[str, Any], *, detect_option: bool = False) -> vol.Schema:
-    schema: dict[Any, Any] = {
-        vol.Required(CONF_HOST, default=defaults.get(CONF_HOST, "")): str,
-        vol.Required(CONF_PORT, default=defaults.get(CONF_PORT, DEFAULT_PORT)): vol.All(
-            vol.Coerce(int), vol.Range(min=1, max=65535)
-        ),
-        vol.Optional(CONF_PASSWORD): _PASSWORD_SELECTOR,
-    }
-    if detect_option:
-        schema[vol.Required(CONF_DETECT, default=defaults.get(CONF_DETECT, True))] = BooleanSelector()
-    return vol.Schema(schema)
-
 
 def _direct_schema(
     defaults: Mapping[str, Any], groups: list[str], *, detect_option: bool = False
@@ -161,7 +133,7 @@ async def _validate_direct(data: Mapping[str, Any], groups: list[str]) -> tuple[
 class _DetectMixin:
     """Gemeinsamer Ablauf der automatischen Erkennung (Einrichtung und Optionen).
 
-    Schritt detect zeigt den Fortschritt, solange der Server die Register liest,
+    Schritt detect zeigt den Fortschritt, solange die Register gelesen werden,
     detect_result die erkannten Geraete zum Bestaetigen.
     """
 
@@ -169,14 +141,14 @@ class _DetectMixin:
     _detect_results: dict[str, GroupResult] | None = None
     _detect_error: str | None = None
 
-    def _detect_client(self) -> BrunnerClient:
+    def _detect_client(self) -> BrunnerLocalClient:
         raise NotImplementedError
 
     def _detect_map(self) -> dict[str, Any]:
         raise NotImplementedError
 
     def _detect_current(self) -> tuple[list[str], dict[str, list[int]]]:
-        """Bisherige Geraete und abgeschaltete Register des Servers."""
+        """Bisherige Geraete und abgeschaltete Register."""
         raise NotImplementedError
 
     async def _detect_finish(self, groups: list[str], skip: dict[str, list[int]]) -> ConfigFlowResult | str:
@@ -193,8 +165,6 @@ class _DetectMixin:
             self._detect_results = await detect(
                 self._detect_client(), self._detect_map(), _progress
             )
-        except BrunnerAuthError:
-            self._detect_error = "invalid_auth"
         except BrunnerError as err:
             _LOGGER.warning("Automatische Erkennung fehlgeschlagen: %s", err)
             self._detect_error = "cannot_connect"
@@ -296,13 +266,12 @@ class BrunnerConfigFlow(_DetectMixin, ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Init."""
         self._data: dict[str, Any] = {}
-        self._client: BrunnerClient | None = None
+        self._client: BrunnerLocalClient | None = None
         self._rmap: dict[str, Any] = {}
-        self._server_cfg: dict[str, Any] = {}
-        self._mode = MODE_SERVER
+        self._selection: dict[str, Any] = {}
 
     # Erkennung waehrend der Einrichtung
-    def _detect_client(self) -> BrunnerClient:
+    def _detect_client(self) -> BrunnerLocalClient:
         assert self._client is not None
         return self._client
 
@@ -310,7 +279,7 @@ class BrunnerConfigFlow(_DetectMixin, ConfigFlow, domain=DOMAIN):
         return self._rmap
 
     def _detect_current(self) -> tuple[list[str], dict[str, list[int]]]:
-        cfg = self._server_cfg
+        cfg = self._selection
         return list(cfg.get(CONF_GROUPS, [])), {
             g: list(v) for g, v in (cfg.get("skip") or {}).items()
         }
@@ -318,72 +287,17 @@ class BrunnerConfigFlow(_DetectMixin, ConfigFlow, domain=DOMAIN):
     async def _detect_finish(
         self, groups: list[str], skip: dict[str, list[int]]
     ) -> ConfigFlowResult | str:
-        if self._mode == MODE_DIRECT:
-            client = self._detect_client()
-            if isinstance(client, BrunnerLocalClient):
-                await client.close()
-            return self.async_create_entry(
-                title="Brunner Energiemanager (direkt)",
-                data=self._data,
-                options={OPT_DIRECT_GROUPS: groups, OPT_DIRECT_SKIP: skip},
-            )
-        try:
-            await self._detect_client().save_config({CONF_GROUPS: groups, "skip": skip})
-        except BrunnerAuthError:
-            return "invalid_auth"
-        except BrunnerError as err:
-            _LOGGER.warning("Server-Konfiguration nicht gespeichert: %s", err)
-            return "save_failed"
-        return self.async_create_entry(title="Brunner Energiemanager", data=self._data)
-
-    async def _validate(self, data: Mapping[str, Any]) -> tuple[dict[str, str], dict[str, Any]]:
-        """Prueft Erreichbarkeit und (falls angegeben) das Passwort."""
-        errors: dict[str, str] = {}
-        info: dict[str, Any] = {}
-        client = BrunnerClient(
-            async_get_clientsession(self.hass),
-            data[CONF_HOST],
-            data[CONF_PORT],
-            data.get(CONF_PASSWORD),
+        await self._detect_client().close()
+        return self.async_create_entry(
+            title="Brunner Energiemanager (direkt)",
+            data=self._data,
+            options={OPT_DIRECT_GROUPS: groups, OPT_DIRECT_SKIP: skip},
         )
-        try:
-            info["health"] = await client.health()
-            info["map"] = await client.register_map()
-            info["client"] = client
-            if client.has_password:
-                info["config"] = await client.server_config()
-        except BrunnerForbiddenError:
-            errors["base"] = "forbidden"
-        except BrunnerAuthError:
-            errors[CONF_PASSWORD] = "invalid_auth"
-        except BrunnerConnectionError:
-            errors["base"] = "cannot_connect"
-        except Exception:
-            _LOGGER.exception("Unerwarteter Fehler bei der Pruefung")
-            errors["base"] = "unknown"
-        return errors, info
-
-    @staticmethod
-    def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
-        data = {
-            CONF_MODE: MODE_SERVER,
-            CONF_HOST: user_input[CONF_HOST].strip(),
-            CONF_PORT: int(user_input[CONF_PORT]),
-        }
-        if user_input.get(CONF_PASSWORD):
-            data[CONF_PASSWORD] = user_input[CONF_PASSWORD]
-        return data
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Verbindungsart waehlen."""
-        return self.async_show_menu(step_id="user", menu_options=[MODE_SERVER, MODE_DIRECT])
-
-    async def async_step_direct(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Direkt per Modbus TCP am Energiemanager (wie Version 0.2)."""
+        """Energiemanager per Modbus TCP: Adresse, Port, Unit-ID, Offset, Geraete."""
         errors: dict[str, str] = {}
         groups = list((user_input or {}).get(CONF_GROUPS) or DIRECT_DEFAULT_GROUPS)
         if user_input is not None:
@@ -397,11 +311,10 @@ class BrunnerConfigFlow(_DetectMixin, ConfigFlow, domain=DOMAIN):
             if not errors:
                 assert client is not None
                 if user_input.get(CONF_DETECT):
-                    self._mode = MODE_DIRECT
                     self._data = data
                     self._client = client
                     self._rmap = load_register_map()
-                    self._server_cfg = await client.server_config()
+                    self._selection = await client.current_config()
                     return await self.async_step_detect()
                 await client.close()
                 return self.async_create_entry(
@@ -410,53 +323,15 @@ class BrunnerConfigFlow(_DetectMixin, ConfigFlow, domain=DOMAIN):
                     options={OPT_DIRECT_GROUPS: groups, OPT_DIRECT_SKIP: {}},
                 )
         return self.async_show_form(
-            step_id="direct",
+            step_id="user",
             data_schema=_direct_schema(user_input or {}, groups, detect_option=True),
-            errors=errors,
-        )
-
-    async def async_step_server(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Server-Adresse und optional Passwort."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            data = self._clean(user_input)
-            await self.async_set_unique_id(f"{data[CONF_HOST].lower()}:{data[CONF_PORT]}")
-            self._abort_if_unique_id_configured()
-            want_detect = bool(user_input.get(CONF_DETECT))
-            if want_detect and CONF_PASSWORD not in data:
-                errors[CONF_PASSWORD] = "detect_needs_password"
-            else:
-                errors, info = await self._validate(data)
-            if not errors:
-                if not want_detect:
-                    return self.async_create_entry(title="Brunner Energiemanager", data=data)
-                self._data = data
-                self._client = info["client"]
-                self._rmap = info["map"]
-                self._server_cfg = info.get("config") or {}
-                return await self.async_step_detect()
-        return self.async_show_form(
-            step_id="server",
-            data_schema=_user_schema(user_input or {}, detect_option=True),
             errors=errors,
         )
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Verbindungsart waehlen (die bisherige steht vorn)."""
-        current = self._get_reconfigure_entry().data.get(CONF_MODE, MODE_SERVER)
-        order = [MODE_DIRECT, MODE_SERVER] if current == MODE_DIRECT else [MODE_SERVER, MODE_DIRECT]
-        return self.async_show_menu(
-            step_id="reconfigure", menu_options=[f"reconfigure_{m}" for m in order]
-        )
-
-    async def async_step_reconfigure_direct(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Direktverbindung einstellen oder vom Server darauf umstellen."""
+        """Verbindung aendern (Eintraege aus dem frueheren Servermodus stellen hier um)."""
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         was_direct = entry.data.get(CONF_MODE) == MODE_DIRECT
@@ -490,58 +365,8 @@ class BrunnerConfigFlow(_DetectMixin, ConfigFlow, domain=DOMAIN):
                 )
         defaults: Mapping[str, Any] = user_input or (entry.data if was_direct else {})
         return self.async_show_form(
-            step_id="reconfigure_direct",
+            step_id="reconfigure",
             data_schema=_direct_schema(defaults, groups),
-            errors=errors,
-        )
-
-    async def async_step_reconfigure_server(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Adresse, Port oder Passwort des Servers aendern bzw. auf den Server umstellen."""
-        entry = self._get_reconfigure_entry()
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            data = self._clean(user_input)
-            if CONF_PASSWORD not in data and entry.data.get(CONF_PASSWORD):
-                data[CONF_PASSWORD] = entry.data[CONF_PASSWORD]  # nur im Servermodus gespeichert
-            unique_id = f"{data[CONF_HOST].lower()}:{data[CONF_PORT]}"
-            if unique_id != entry.unique_id:
-                await self.async_set_unique_id(unique_id)
-                self._abort_if_unique_id_configured()
-            errors, _ = await self._validate(data)
-            if not errors:
-                return self.async_update_reload_and_abort(
-                    entry, unique_id=unique_id, data=data
-                )
-        was_server = entry.data.get(CONF_MODE, MODE_SERVER) == MODE_SERVER
-        return self.async_show_form(
-            step_id="reconfigure_server",
-            data_schema=_user_schema(user_input or (entry.data if was_server else {})),
-            errors=errors,
-        )
-
-    async def async_step_reauth(
-        self, entry_data: Mapping[str, Any]
-    ) -> ConfigFlowResult:
-        """Passwort wurde in der Server-Oberflaeche geaendert."""
-        return await self.async_step_reauth_confirm()
-
-    async def async_step_reauth_confirm(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Neues Passwort abfragen."""
-        entry = self._get_reauth_entry()
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            data = {**entry.data, CONF_PASSWORD: user_input[CONF_PASSWORD]}
-            errors, _ = await self._validate(data)
-            if not errors:
-                return self.async_update_reload_and_abort(entry, data=data)
-        return self.async_show_form(
-            step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): _PASSWORD_SELECTOR}),
-            description_placeholders={"host": entry.data[CONF_HOST]},
             errors=errors,
         )
 
@@ -553,7 +378,7 @@ class BrunnerConfigFlow(_DetectMixin, ConfigFlow, domain=DOMAIN):
 
 
 class BrunnerOptionsFlow(_DetectMixin, _OptionsBase):
-    """Optionen: Abrufintervall in HA sowie Geraete und Register im Server."""
+    """Optionen: Abrufintervall, abgefragte Geraete und Register."""
 
     def __init__(self) -> None:
         """Init."""
@@ -575,20 +400,20 @@ class BrunnerOptionsFlow(_DetectMixin, _OptionsBase):
     async def async_step_detect_start(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Erst Passwort/Verbindung pruefen, dann lesen."""
-        cfg, reason = await self._load_server()
+        """Aktuelle Auswahl laden, dann lesen."""
+        cfg, reason = await self._load_selection()
         if cfg is None:
             return self.async_abort(reason=reason)
         return await self.async_step_detect()
 
-    def _detect_client(self) -> BrunnerClient:
+    def _detect_client(self) -> BrunnerLocalClient:
         return self._coordinator.client
 
     def _detect_map(self) -> dict[str, Any]:
         return self._coordinator.register_map
 
     def _detect_current(self) -> tuple[list[str], dict[str, list[int]]]:
-        cfg = self._coordinator.server_config or {}
+        cfg = self._coordinator.current_config or {}
         return list(cfg.get(CONF_GROUPS, [])), {
             g: list(v) for g, v in (cfg.get("skip") or {}).items()
         }
@@ -596,7 +421,7 @@ class BrunnerOptionsFlow(_DetectMixin, _OptionsBase):
     async def _detect_finish(
         self, groups: list[str], skip: dict[str, list[int]]
     ) -> ConfigFlowResult | str:
-        error = await self._save_server({CONF_GROUPS: groups, "skip": skip})
+        error = await self._save_selection({CONF_GROUPS: groups, "skip": skip})
         if error is not None:
             return error
         return self.async_create_entry(data=dict(self.config_entry.options))
@@ -629,33 +454,27 @@ class BrunnerOptionsFlow(_DetectMixin, _OptionsBase):
             ),
         )
 
-    # ------------------------------------------------------------ Server-Konfiguration
-    async def _load_server(self) -> tuple[dict[str, Any] | None, str | None]:
-        """Aktuelle Server-Konfiguration; (None, Abbruchgrund) ohne Passwort/Verbindung."""
+    # ------------------------------------------------------------ Geraete- und Registerauswahl
+    async def _load_selection(self) -> tuple[dict[str, Any] | None, str | None]:
+        """Aktuelle Auswahl (Geraete, abgeschaltete Register)."""
         coordinator = self._coordinator
-        if not coordinator.client.has_password:
-            return None, "password_required"
         try:
-            cfg = await coordinator.client.server_config()
-        except BrunnerAuthError:
-            return None, "invalid_auth"
+            cfg = await coordinator.client.current_config()
         except BrunnerError:
             return None, "cannot_connect"
-        coordinator.server_config = cfg
+        coordinator.current_config = cfg
         return cfg, None
 
-    async def _save_server(self, changes: dict[str, Any]) -> str | None:
+    async def _save_selection(self, changes: dict[str, Any]) -> str | None:
         coordinator = self._coordinator
         try:
-            coordinator.server_config = await coordinator.client.save_config(changes)
-        except BrunnerAuthError:
-            return "invalid_auth"
+            coordinator.current_config = await coordinator.client.save_config(changes)
         except BrunnerError as err:
-            _LOGGER.warning("Server-Konfiguration nicht gespeichert: %s", err)
+            _LOGGER.warning("Auswahl nicht gespeichert: %s", err)
             return "save_failed"
 
         async def _refresh_later() -> None:
-            # Der Server fragt sofort neu ab; danach erscheinen die Entitaeten von selbst.
+            # beim naechsten Abruf neu lesen; danach erscheinen die Entitaeten von selbst
             await asyncio.sleep(REFRESH_AFTER_CONFIG)
             await coordinator.async_request_refresh()
 
@@ -675,8 +494,8 @@ class BrunnerOptionsFlow(_DetectMixin, _OptionsBase):
     async def async_step_devices(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Verbaute Komponenten: welche Geraete der Server abfragt."""
-        cfg, reason = await self._load_server()
+        """Verbaute Komponenten: welche Geraete abgefragt werden."""
+        cfg, reason = await self._load_selection()
         if cfg is None:
             return self.async_abort(reason=reason)
         errors: dict[str, str] = {}
@@ -685,7 +504,7 @@ class BrunnerOptionsFlow(_DetectMixin, _OptionsBase):
             if not groups:
                 errors[CONF_GROUPS] = "no_groups"
             else:
-                error = await self._save_server({CONF_GROUPS: groups})
+                error = await self._save_selection({CONF_GROUPS: groups})
                 if error is None:
                     return self.async_create_entry(data=dict(self.config_entry.options))
                 errors["base"] = error
@@ -709,7 +528,7 @@ class BrunnerOptionsFlow(_DetectMixin, _OptionsBase):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Geraet waehlen, dessen Register eingestellt werden."""
-        cfg, reason = await self._load_server()
+        cfg, reason = await self._load_selection()
         if cfg is None:
             return self.async_abort(reason=reason)
         if user_input is not None:
@@ -738,7 +557,7 @@ class BrunnerOptionsFlow(_DetectMixin, _OptionsBase):
         info = coordinator.register_map.get(group, {})
         regs = info.get("registers", [])
         skip_all: dict[str, list[int]] = {
-            g: list(v) for g, v in (coordinator.server_config.get("skip") or {}).items()
+            g: list(v) for g, v in (coordinator.current_config.get("skip") or {}).items()
         }
         skipped = set(skip_all.get(group, []))
         errors: dict[str, str] = {}
@@ -750,7 +569,7 @@ class BrunnerOptionsFlow(_DetectMixin, _OptionsBase):
                 skip_all[group] = sorted({r["reg"] for r in regs if r["reg"] not in chosen})
                 if not skip_all[group]:
                     skip_all.pop(group)
-                error = await self._save_server({"skip": skip_all})
+                error = await self._save_selection({"skip": skip_all})
                 if error is None:
                     return self.async_create_entry(data=dict(self.config_entry.options))
                 errors["base"] = error
