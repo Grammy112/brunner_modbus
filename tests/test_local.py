@@ -2,7 +2,8 @@
 
 * der erste und der letzte Wert jeder Abfrage sind falsch,
 * Funktion 3 (Holding-Register) wird nie beantwortet,
-* 0x0FA0 (400,0 °C) steht fuer einen nicht angeschlossenen Fuehler.
+* 0x0FA0 (400,0 °C), 0x2710 (1000,0 °C) und 0xCCCC (-1310,8 °C) stehen fuer einen
+  nicht angeschlossenen Fuehler.
 """
 
 import importlib
@@ -17,6 +18,12 @@ NO_SENSOR = 0x0FA0
 def truth(addr: int) -> int:
     if addr in (2947, 2948, 2949, 2950):
         return NO_SENSOR
+    if addr == 2953:
+        return 0x2710  # 1000,0 °C
+    if addr == 2954:
+        return 0xCCCC  # -1310,8 °C
+    if addr == 2955:
+        return 0x04B0  # 120,0 °C (EOS)
     return 100 + addr % 500
 
 
@@ -53,6 +60,9 @@ async def test_brunner_quirks(hass, monkeypatch):
     assert live["2941"]["value"] == round(truth(2941) / 10, 2)  # erster Blockwert stimmt
     assert live["2946"]["value"] == round(truth(2946) / 10, 2)
     assert live["2947"]["value"] is None  # kein Fuehler statt 400 °C
+    assert live["2953"]["value"] is None  # kein Fuehler statt 1000 °C
+    assert live["2954"]["value"] is None  # kein Fuehler statt -1310,8 °C
+    assert live["2955"]["value"] is None  # kein Fuehler statt 120,0 °C
     assert live["2976"]["value"] == truth(2976)  # Holding-Register ueber Input-Register
     assert live["3185h"]["value"] is None  # unter 3185 liegt ein anderes Input-Register
     # jede Leseabfrage beginnt ein Register vorher und endet eins danach

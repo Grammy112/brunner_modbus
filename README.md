@@ -18,6 +18,12 @@ Das passende Dashboard: [Brunner Dashboard](https://github.com/Grammy112/brunner
 
 # Änderungen
 
+## 1.7.1
+
+- Bestätigt an einer echten Anlage: Ohne den Randausgleich aus 1.7.0 steht im ersten Register jedes Blocks der Wert des letzten Registers (z. B. „Pellets heute“ = „Pellets akt. Jahr“, „EOS Brennraum“ = Batteriespannung). Ab 1.7.0 stimmen diese Werte.
+- Weitere Platzhalter des BRUNNER-Energiemanagers für „Fühler nicht angeschlossen“: 1000,0 °C (0x2710) und -1310,8 °C (0xCCCC) bei Heizzentrale und BPH, 120,0 °C (0x04B0) und 1350,0 °C (0x34BC) bei der EOS. Ein echter Messwert von genau 120,0 °C erscheint dadurch kurz als „nicht verfügbar“. Solche Temperaturen sind jetzt „nicht verfügbar“ statt eines unsinnigen Werts.
+- Pelletverbrauch „letzte 4 Wochen“ und „letzte 6 Monate“ jetzt in kg statt in t (das Gerät liefert kg), damit als Gewicht mit Symbol und Statistik. „Pellets akt. Jahr“ (High/Low/gesamt) hat jetzt die Einheit kg. Hat HA für diese Sensoren schon Statistiken in t, meldet es die Einheitenänderung unter Entwicklerwerkzeuge › Statistiken; dort „Einheit aktualisieren“ wählen.
+
 ## 1.7.0
 
 Angepasst an das Verhalten eines echten BRUNNER-Energiemanagers (Port 1502, Unit-ID 1):

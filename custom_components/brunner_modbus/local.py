@@ -29,8 +29,10 @@ REQUEST_PAUSE = 0.1  # Sekunden zwischen zwei Anfragen
 RECONNECT_PAUSE = 5.0
 REQUEST_TIMEOUT = 8.0  # der Energiemanager antwortet mitunter erst nach 2-3 s
 MAX_REGS = 125
-# 0x0FA0 = 400,0 °C: so meldet der Energiemanager einen nicht angeschlossenen Fuehler
-NO_SENSOR = 0x0FA0
+# So meldet der Energiemanager einen nicht angeschlossenen Fuehler (gemessen an einer Anlage):
+# 0x0FA0 = 400,0 °C, 0x2710 = 1000,0 °C, 0xCCCC = -1310,8 °C (Heizzentrale, BPH),
+# 0x04B0 = 120,0 °C, 0x34BC = 1350,0 °C (EOS bei kaltem Ofen an allen freien Fuehlern)
+NO_SENSOR = frozenset({0x0FA0, 0x2710, 0xCCCC, 0x04B0, 0x34BC})
 BLOCK_GAP = 8
 BLOCK_LEN = 60
 
@@ -86,7 +88,7 @@ def decode(raw: int | None, reg: dict[str, Any]) -> tuple[Any, str | None]:
         return None, None
     v = raw - 0x10000 if reg.get("signed") and raw >= 0x8000 else raw
     d = abs(reg.get("div") or 1) or 1
-    if raw == NO_SENSOR and reg.get("unit") == "°C":
+    if raw in NO_SENSOR and reg.get("unit") == "°C":
         return None, None
     val = v if d == 1 else round(v / d, 2)
     return val, (reg.get("values") or {}).get(str(v))
