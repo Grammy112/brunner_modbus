@@ -92,7 +92,8 @@ async def test_direct_entry_loads(hass):
         assert entry.state is ConfigEntryState.LOADED
         from homeassistant.helpers import device_registry as dr
 
-        hub = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+        devs = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+        hub = next((d for d in devs if (DOMAIN, entry.entry_id) in d.identifiers), None)
         assert hub is not None and hub.name == "Brunner Modbus"
         assert len(hass.states.async_entity_ids("sensor")) > 10
         d = await diagnostics.async_get_config_entry_diagnostics(hass, entry)
