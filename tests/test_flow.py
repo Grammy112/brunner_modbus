@@ -73,7 +73,15 @@ async def test_direct_entry_loads(hass):
                             options={"direct_groups": ["bhz"], "direct_skip": {}})
     entry.add_to_hass(hass)
 
-    from custom_components.brunner_modbus import diagnostics, local  # vor patch() laden
+    # ueber den HA-Loader laden (wie bei der Einrichtung), dann patchen
+    import importlib
+
+    from homeassistant.loader import async_get_integration
+
+    integ = await async_get_integration(hass, DOMAIN)
+    await integ.async_get_component()
+    local = importlib.import_module(f"{integ.pkg_path}.local")
+    diagnostics = importlib.import_module(f"{integ.pkg_path}.diagnostics")
 
     async def fake_read(self, kind, address, count=1):
         return [400] * count  # 40,0 °C bei Teiler 10
