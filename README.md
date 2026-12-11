@@ -1,4 +1,24 @@
-# Brunner Modbus 1.5.0
+# Brunner Modbus
+
+Liest und schreibt BRUNNER-Geräte (Heizzentrale, Kessel, Kaminofen-Steuerung, Hausenergie) direkt per Modbus TCP.
+
+## Installation über HACS
+
+1. Home Assistant › **HACS** (Marketplace) › ⋮ › **Benutzerdefinierte Repositorys**.
+2. Repository `https://github.com/Grammy112/brunner_modbus`, Typ **Integration**, hinzufügen.
+3. **Brunner Modbus** suchen › **Installieren** › Home Assistant neu starten.
+4. Einstellungen › Geräte & Dienste › Integration hinzufügen › **Brunner Modbus**.
+
+Updates erscheinen danach unter Einstellungen › Updates. Ältere Version: HACS › Brunner Modbus › ⋮ › „Andere Version installieren“.
+Das passende Dashboard: [Brunner Dashboard](https://github.com/Grammy112/brunner_dashboard).
+
+## Neue Version veröffentlichen
+
+`version` in `custom_components/brunner_modbus/manifest.json` erhöhen, committen, Tag `vX.Y.Z` pushen. Die GitHub-Action erstellt das Release.
+
+# Änderungen
+
+## 1.5.0
 
 - Heizkreis 2 "Sommer ab" liest jetzt Register HR3185 (vorher HR3163). Die Entität behält ID und Zuordnungen.
 - Ein/Aus wird nach dem Klartext der Registerkarte ausgewertet.
