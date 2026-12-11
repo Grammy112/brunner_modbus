@@ -18,6 +18,10 @@ Das passende Dashboard: [Brunner Dashboard](https://github.com/Grammy112/brunner
 
 # Änderungen
 
+## 1.6.2
+
+- Einrichtungsformular: Unit-ID als Zahlenfeld statt Schieberegler (Standard 1). Hilfetexte ohne Beispieladresse und Port aus der Entwicklung; der Modbus-Port ist meist 502.
+
 ## 1.6.1
 
 - Neues Register der Heizzentrale: IR 2950 „Solar Kollektor außen“ (°C) laut Brunner-Registertabelle. Es liegt im ohnehin gelesenen Block 2941–2955, die Abfrage dauert dadurch nicht länger. Ohne Kollektorfühler liefert das Gerät 0 °C; dann lässt sich das Register unter Konfigurieren › Register je Gerät abwählen.

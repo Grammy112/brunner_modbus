@@ -76,7 +76,8 @@ def _direct_schema(
             vol.Coerce(int), vol.Range(min=1, max=65535)
         ),
         vol.Required(CONF_UNIT, default=defaults.get(CONF_UNIT, DEFAULT_UNIT)): vol.All(
-            vol.Coerce(int), vol.Range(min=0, max=255)
+            NumberSelector(NumberSelectorConfig(min=0, max=255, step=1, mode=NumberSelectorMode.BOX)),
+            vol.Coerce(int),
         ),
         vol.Required(CONF_OFFSET, default=str(defaults.get(CONF_OFFSET, 0))): SelectSelector(
             SelectSelectorConfig(

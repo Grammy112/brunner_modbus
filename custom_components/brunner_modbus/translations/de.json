@@ -25,8 +25,8 @@
           "write": "Schreiben erlauben"
         },
         "data_description": {
-          "host": "IP-Adresse des Geräts, z. B. 192.168.178.92",
-          "port": "Modbus-TCP-Port des Geräts, meist 502 (bei dir evtl. 1502).",
+          "host": "IP-Adresse des Energiemanagers im Heimnetz, z. B. 192.168.1.50",
+          "port": "Modbus-TCP-Port des Energiemanagers, meist 502.",
           "unit": "Meist 1.",
           "offset": "Bei verschobenen oder unplausiblen Werten -1 versuchen.",
           "groups": "Nur diese Geräte werden abgefragt; später unter Konfigurieren änderbar.",
@@ -46,8 +46,8 @@
           "write": "Schreiben erlauben"
         },
         "data_description": {
-          "host": "IP-Adresse des Geräts, z. B. 192.168.178.92",
-          "port": "Modbus-TCP-Port des Geräts, meist 502 (bei dir evtl. 1502).",
+          "host": "IP-Adresse des Energiemanagers im Heimnetz, z. B. 192.168.1.50",
+          "port": "Modbus-TCP-Port des Energiemanagers, meist 502.",
           "unit": "Meist 1.",
           "offset": "Bei verschobenen oder unplausiblen Werten -1 versuchen.",
           "groups": "Nur diese Geräte werden abgefragt; später unter Konfigurieren änderbar.",

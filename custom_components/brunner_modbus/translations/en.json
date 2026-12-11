@@ -25,8 +25,8 @@
           "write": "Allow writing"
         },
         "data_description": {
-          "host": "IP address of the device, e.g. 192.168.178.92",
-          "port": "Modbus TCP port of the device, usually 502.",
+          "host": "IP address of the energy manager on your network, e.g. 192.168.1.50",
+          "port": "Modbus TCP port of the energy manager, usually 502.",
           "unit": "Usually 1.",
           "offset": "Try -1 if values look shifted or implausible.",
           "groups": "Only these devices are polled; can be changed later under Configure.",
@@ -46,8 +46,8 @@
           "write": "Allow writing"
         },
         "data_description": {
-          "host": "IP address of the device, e.g. 192.168.178.92",
-          "port": "Modbus TCP port of the device, usually 502.",
+          "host": "IP address of the energy manager on your network, e.g. 192.168.1.50",
+          "port": "Modbus TCP port of the energy manager, usually 502.",
           "unit": "Usually 1.",
           "offset": "Try -1 if values look shifted or implausible.",
           "groups": "Only these devices are polled; can be changed later under Configure.",
