@@ -114,8 +114,9 @@ async def _async_update_listener(hass: HomeAssistant, entry: BrunnerConfigEntry)
 async def async_unload_entry(hass: HomeAssistant, entry: BrunnerConfigEntry) -> bool:
     """Eintrag entladen."""
     ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if ok:
-        await entry.runtime_data.client.close()
+    coordinator = getattr(entry, "runtime_data", None)
+    if ok and coordinator is not None:
+        await coordinator.client.close()
     return ok
 
 
