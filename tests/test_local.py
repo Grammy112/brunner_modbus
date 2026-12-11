@@ -70,6 +70,9 @@ async def test_brunner_quirks(hass, monkeypatch):
     assert live["3185h"]["value"] is None  # unter 3185 liegt ein anderes Input-Register
     assert live["3333"]["value"] == round(truth(3333) / 10, 2)  # Block nach unbekannter Adresse
     assert live["3331"]["value"] == truth(3331)
+    # Faktoren nach dem Brunner-Display: 6 Monate in 2 kWh, aktuelles Jahr (32 Bit) in 0,1 kWh
+    assert live["3218"]["value"] == truth(3218) * 2
+    assert live["3219+"]["value"] == round(((truth(3220) << 16) | truth(3219)) / 10, 2)
     # keine Abfrage beginnt oder endet an einer unbekannten Adresse
     assert all(a in known and a + n - 1 in known for k, a, n in calls if k == "IR")
 

@@ -128,7 +128,7 @@ class BrunnerRegisterSensor(BrunnerRegisterEntity, SensorEntity):
         self._attr_state_class = _state_class(name, device_class)
         div = meta.get("div") or 1
         if device_class is not None:
-            self._attr_suggested_display_precision = 0 if abs(div) == 1 else 1
+            self._attr_suggested_display_precision = 0 if abs(div) <= 1 else 1
 
     @property
     def native_value(self) -> Any:

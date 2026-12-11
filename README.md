@@ -18,6 +18,14 @@ Das passende Dashboard: [Brunner Dashboard](https://github.com/Grammy112/brunner
 
 # Änderungen
 
+## 1.7.3
+
+- Wärmemengen der Heizzentrale nach dem Brunner-Display korrigiert (Heizkreis 1, 2, Warmwasser, Solar, PV, Kachelofenkreis, Wärmeerzeuger 1):
+  - „aktuelles Jahr“ (32 Bit) ist in 0,1 kWh gezählt, nicht in kWh (z. B. 103.489 → 10.348,9 kWh).
+  - „letzte 6 Monate“ ist in 2-kWh-Schritten gezählt; bisher wurde durch 2 geteilt statt mal 2 gerechnet (z. B. 765,5 → 3.062 kWh).
+- Hinweis: Das Brunner-Display rechnet bei 5 Tagen, 4 Wochen, 6 Monaten und dem Jahr den heutigen Tag dazu, die Modbus-Register nicht.
+- Nach dem Update kann bei „aktuelles Jahr gesamt“ in den Statistiken einmalig ein Sprung nach unten erscheinen.
+
 ## 1.7.2
 
 - Behoben: Ab dem PV-Block blieben bei einer echten Anlage alle Werte leer (PV, Wärmepumpe, BSH, BPH, EOS). Der Energiemanager beantwortet Abfragen nicht, die an einer Adresse beginnen oder enden, die er nicht kennt; der Randausgleich aus 1.7.0 hat genau solche Adressen mitgelesen.

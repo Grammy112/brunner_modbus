@@ -453,7 +453,8 @@ class BrunnerLocalClient:
                 "value": val, "unit": e["unit"], "text": text,
                 "writable": self._config["write"] and e["reg"] in self._writable and e["kind"] == "HR",
             }
-        # 32-Bit-Summen aus (Low)/(High)
+        # 32-Bit-Summen aus (Low)/(High); Faktor wie beim (Low)-Register
+        divs = {(e["kind"], e["reg"]): {"div": e.get("div")} for e in ents}
         for k, e in list(live.items()):
             if not e["name"].endswith("(Low)"):
                 continue
@@ -464,7 +465,7 @@ class BrunnerLocalClient:
             if lo_raw is not None and hi_raw is not None:
                 live[k + "+"] = {
                     "group": e["group"], "reg": e["reg"], "kind": e["kind"],
-                    "name": e["name"][:-6] + " gesamt", "value": (hi_raw << 16) | lo_raw,
+                    "name": e["name"][:-6] + " gesamt", "value": decode((hi_raw << 16) | lo_raw, divs.get((e["kind"], e["reg"]), {}))[0],
                     "unit": e["unit"], "text": None, "writable": False,
                 }
         self._live = live
