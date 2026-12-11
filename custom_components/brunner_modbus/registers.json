@@ -469,6 +469,17 @@
     "range": null
    },
    {
+    "reg": 2950,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Solar Kollektor außen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
     "reg": 2951,
     "kind": "IR",
     "signed": false,

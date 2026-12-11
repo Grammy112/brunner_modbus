@@ -18,6 +18,10 @@ Das passende Dashboard: [Brunner Dashboard](https://github.com/Grammy112/brunner
 
 # Änderungen
 
+## 1.6.1
+
+- Neues Register der Heizzentrale: IR 2950 „Solar Kollektor außen“ (°C) laut Brunner-Registertabelle. Es liegt im ohnehin gelesenen Block 2941–2955, die Abfrage dauert dadurch nicht länger. Ohne Kollektorfühler liefert das Gerät 0 °C; dann lässt sich das Register unter Konfigurieren › Register je Gerät abwählen.
+
 ## 1.6.0
 
 - Nur noch Direktverbindung per Modbus TCP. Der Weg über den Brunner Modbus Server (HTTP mit Passwort) ist entfallen, damit auch das Passwortfeld, die Auswahl der Verbindungsart und das erneute Anmelden.
