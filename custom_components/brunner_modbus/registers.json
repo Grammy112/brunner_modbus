@@ -1,0 +1,3183 @@
+{
+ "bsh": {
+  "title": "BSH – Hausverbrauch & Leistungsmessung",
+  "rec": [
+   10,
+   60,
+   "Leistungswerte (Netz, PV, Wärmepumpe, E-Auto) schwanken schnell; über 60 s gehen Lastspitzen verloren"
+  ],
+  "registers": [
+   {
+    "reg": 5421,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "Verbrauch Haushalt gesamt",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5422,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "Verbrauch ohne WP, E-Stab, E-Auto",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5423,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Verbrauch heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5424,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Verbrauch gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5425,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Verbrauch 5 Tage",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5901,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "Zähler Leistung Netz",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5902,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Zähler Netz-Bezug heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5903,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Zähler Netz-Bezug gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5921,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "Zähler Leistung PV",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5922,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Zähler PV-Bezug heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5923,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Zähler PV-Bezug gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5941,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "E-Stab Leistung Netz",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5942,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "E-Stab Netz-Bezug heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5943,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "E-Stab Netz-Bezug gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5961,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "E-Stab Leistung PV",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5962,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "E-Stab PV-Bezug heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5963,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "E-Stab PV-Bezug gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5981,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "Wärmepumpe Leistung Netz",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5982,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Wärmepumpe Netz-Bezug heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5983,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Wärmepumpe Netz-Bezug gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6001,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "Wärmepumpe Leistung PV",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6002,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Wärmepumpe PV-Bezug heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6003,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Wärmepumpe PV-Bezug gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6021,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "E-Auto Leistung Netz",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6022,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "E-Auto Netz-Bezug heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6023,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "E-Auto Netz-Bezug gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6041,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "E-Auto Leistung PV",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6042,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "E-Auto PV-Bezug heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6043,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "E-Auto PV-Bezug gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6061,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "Wechselrichter Leistung",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6062,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Wechselrichter heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 6063,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Wechselrichter gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   }
+  ]
+ },
+ "bhz": {
+  "title": "Heizzentrale BHZ 3.0",
+  "rec": [
+   30,
+   120,
+   "Temperaturen von Puffer und Heizkreisen ändern sich träge"
+  ],
+  "registers": [
+   {
+    "reg": 2941,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 1 Vorlauf IST",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2942,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 2 Vorlauf IST",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2943,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer oben",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2944,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer mitte",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2945,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer unten",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2946,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Wetter (außen)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2947,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Kessel Wasser",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2948,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Solar sekundär Rücklauf",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2949,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Kessel Wasser Wärmeerzeuger 1",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2951,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Eingang DR1",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2952,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Eingang DR2",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2953,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Rücklauf Ofen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2954,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Rücklauf Heizkreis 1",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2955,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Rücklauf Heizkreis 2",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2956,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Solar Kollektor außen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2957,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Warmwasser Zirkulation",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2958,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "bar",
+    "name": "Anlagendruck",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2962,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Solar primär Vorlauf",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2963,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Solar primär Vorlauf (2)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2964,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Wärmeerzeuger 1 Vorlauf",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2965,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Wärmeerzeuger 1 Rücklauf",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2966,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Warmwasser Vorlauf",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2967,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Warmwasser Rücklauf",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2971,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Pumpe Zirkulation",
+    "values": {
+     "0": "Aus",
+     "1": "Ein"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2972,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Pumpe Heizkreis 1",
+    "values": {
+     "0": "Aus",
+     "1": "Ein"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2973,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Pumpe Heizkreis 2",
+    "values": {
+     "0": "Aus",
+     "1": "Ein"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2974,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 1 Vorlauf SOLL",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2975,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 2 Vorlauf SOLL",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2976,
+    "kind": "HR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Taster Zirkulation",
+    "values": {
+     "0": "Aus",
+     "1": "Ein"
+    },
+    "writable": true,
+    "range": [
+     0,
+     1
+    ]
+   },
+   {
+    "reg": 3141,
+    "kind": "HR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Heizkreis 1 ein/aus",
+    "values": {
+     "0": "Ein",
+     "1": "Aus"
+    },
+    "writable": true,
+    "range": [
+     0,
+     1
+    ]
+   },
+   {
+    "reg": 3142,
+    "kind": "HR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 1 wärmer/kälter",
+    "values": null,
+    "writable": true,
+    "range": [
+     -5,
+     5
+    ]
+   },
+   {
+    "reg": 3165,
+    "kind": "HR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 1 Sommer ab",
+    "values": null,
+    "writable": true,
+    "range": [
+     5,
+     25
+    ]
+   },
+   {
+    "reg": 3161,
+    "kind": "HR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Heizkreis 2 ein/aus",
+    "values": {
+     "0": "Ein",
+     "1": "Aus"
+    },
+    "writable": true,
+    "range": [
+     0,
+     1
+    ]
+   },
+   {
+    "reg": 3162,
+    "kind": "HR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 2 wärmer/kälter",
+    "values": null,
+    "writable": true,
+    "range": [
+     -5,
+     5
+    ]
+   },
+   {
+    "reg": 3185,
+    "kind": "HR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 2 Sommer ab",
+    "values": null,
+    "writable": true,
+    "range": [
+     5,
+     25
+    ]
+   },
+   {
+    "reg": 3346,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "Zähler Gesamtleistung",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3347,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kW",
+    "name": "Leistung Heizstab",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3348,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anforderung Wärmepumpe über PV",
+    "values": {
+     "0": "Aus",
+     "1": "Ein"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3361,
+    "kind": "HR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Sperrkontakt PV extern",
+    "values": {
+     "0": "Aus",
+     "1": "Ein"
+    },
+    "writable": true,
+    "range": [
+     0,
+     1
+    ]
+   },
+   {
+    "reg": 3384,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "",
+    "name": "Wärmepumpe COP",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3385,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kW",
+    "name": "Wärmepumpe Verbrauch Inverter",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2990,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kW",
+    "name": "Kachelofenkreis aktuelle Leistung",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2991,
+    "kind": "IR",
+    "signed": true,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Kachelofenkreis Summe (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2992,
+    "kind": "IR",
+    "signed": true,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Kachelofenkreis Summe (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2993,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Kachelofenkreis heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2994,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Kachelofenkreis gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2995,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Kachelofenkreis letzte 5 Tage",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2996,
+    "kind": "IR",
+    "signed": true,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Kachelofenkreis letzte 4 Wochen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2997,
+    "kind": "IR",
+    "signed": true,
+    "div": 2,
+    "unit": "kWh",
+    "name": "Kachelofenkreis letzte 6 Monate",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2998,
+    "kind": "IR",
+    "signed": true,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Kachelofenkreis aktuelles Jahr (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 2999,
+    "kind": "IR",
+    "signed": true,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Kachelofenkreis aktuelles Jahr (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3181,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kW",
+    "name": "Wärmeerzeuger 1 aktuelle Leistung",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3182,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Wärmeerzeuger 1 Summe (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3183,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Wärmeerzeuger 1 Summe (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3184,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Wärmeerzeuger 1 heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3185,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Wärmeerzeuger 1 gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3186,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Wärmeerzeuger 1 letzte 5 Tage",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3187,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Wärmeerzeuger 1 letzte 4 Wochen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3188,
+    "kind": "IR",
+    "signed": false,
+    "div": 2,
+    "unit": "kWh",
+    "name": "Wärmeerzeuger 1 letzte 6 Monate",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3189,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Wärmeerzeuger 1 aktuelles Jahr (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3190,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Wärmeerzeuger 1 aktuelles Jahr (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3211,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kW",
+    "name": "Heizkreis 1 aktuelle Leistung",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3212,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Heizkreis 1 Summe (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3213,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Heizkreis 1 Summe (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3214,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Heizkreis 1 heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3215,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Heizkreis 1 gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3216,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Heizkreis 1 letzte 5 Tage",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3217,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Heizkreis 1 letzte 4 Wochen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3218,
+    "kind": "IR",
+    "signed": false,
+    "div": 2,
+    "unit": "kWh",
+    "name": "Heizkreis 1 letzte 6 Monate",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3219,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Heizkreis 1 aktuelles Jahr (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3220,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Heizkreis 1 aktuelles Jahr (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3241,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kW",
+    "name": "Heizkreis 2 aktuelle Leistung",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3242,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Heizkreis 2 Summe (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3243,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Heizkreis 2 Summe (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3244,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Heizkreis 2 heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3245,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Heizkreis 2 gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3246,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Heizkreis 2 letzte 5 Tage",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3247,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Heizkreis 2 letzte 4 Wochen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3248,
+    "kind": "IR",
+    "signed": false,
+    "div": 2,
+    "unit": "kWh",
+    "name": "Heizkreis 2 letzte 6 Monate",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3249,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Heizkreis 2 aktuelles Jahr (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3250,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Heizkreis 2 aktuelles Jahr (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3271,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kW",
+    "name": "Warmwasser aktuelle Leistung",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3272,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Warmwasser Summe (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3273,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Warmwasser Summe (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3274,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Warmwasser heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3275,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Warmwasser gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3276,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Warmwasser letzte 5 Tage",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3277,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Warmwasser letzte 4 Wochen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3278,
+    "kind": "IR",
+    "signed": false,
+    "div": 2,
+    "unit": "kWh",
+    "name": "Warmwasser letzte 6 Monate",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3279,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Warmwasser aktuelles Jahr (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3280,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Warmwasser aktuelles Jahr (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3301,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kW",
+    "name": "Solar aktuelle Leistung",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3302,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Solar Summe (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3303,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Solar Summe (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3304,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Solar heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3305,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Solar gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3306,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "Solar letzte 5 Tage",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3307,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Solar letzte 4 Wochen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3308,
+    "kind": "IR",
+    "signed": false,
+    "div": 2,
+    "unit": "kWh",
+    "name": "Solar letzte 6 Monate",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3309,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Solar aktuelles Jahr (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3310,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "Solar aktuelles Jahr (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3331,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "PV Summe (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3332,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "PV Summe (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3333,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "PV heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3334,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "PV gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3335,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "kWh",
+    "name": "PV letzte 5 Tage",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3336,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "PV letzte 4 Wochen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3337,
+    "kind": "IR",
+    "signed": false,
+    "div": 2,
+    "unit": "kWh",
+    "name": "PV letzte 6 Monate",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3338,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "PV aktuelles Jahr (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 3339,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kWh",
+    "name": "PV aktuelles Jahr (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   }
+  ]
+ },
+ "eos78": {
+  "title": "EOS 7/8 #1 (Kaminofen-Steuerung)",
+  "rec": [
+   10,
+   60,
+   "Brennraum und Abbrandstufe ändern sich während des Abbrands innerhalb von Sekunden"
+  ],
+  "registers": [
+   {
+    "reg": 4161,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Brennraum",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4162,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Kessel Wasser",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4163,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Schornstein",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4164,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T4",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4166,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T6",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4167,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T7",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4168,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NC",
+    "values": {
+     "0": "Tür geschlossen",
+     "1": "Tür offen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4169,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NO",
+    "values": {
+     "0": "Tür offen",
+     "1": "Tür geschlossen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4170,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "V",
+    "name": "Status Batterie",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4226,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Betriebsstufe EOS",
+    "values": {
+     "1": "Tür offen",
+     "2": "Stufe 1",
+     "3": "Stufe 2",
+     "4": "Stufe 3",
+     "5": "Stufe 4",
+     "6": "Stufe 5",
+     "7": "Ruhe"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4311,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Abbrände",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4312,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Anheizfehler",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4313,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Heizfehler",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 4314,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Nachlegevorgänge",
+    "values": null,
+    "writable": false,
+    "range": null
+   }
+  ]
+ },
+ "eos78_2": {
+  "title": "EOS 7/8 #2",
+  "rec": [
+   10,
+   60,
+   "Brennraum und Abbrandstufe ändern sich während des Abbrands innerhalb von Sekunden"
+  ],
+  "registers": [
+   {
+    "reg": 14161,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Brennraum",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14162,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Kessel Wasser",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14163,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Schornstein",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14164,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T4",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14166,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T6",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14167,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T7",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14168,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NC",
+    "values": {
+     "0": "Tür geschlossen",
+     "1": "Tür offen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14169,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NO",
+    "values": {
+     "0": "Tür offen",
+     "1": "Tür geschlossen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14170,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "V",
+    "name": "Status Batterie",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14226,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Betriebsstufe EOS",
+    "values": {
+     "1": "Tür offen",
+     "2": "Stufe 1",
+     "3": "Stufe 2",
+     "4": "Stufe 3",
+     "5": "Stufe 4",
+     "6": "Stufe 5",
+     "7": "Ruhe"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14311,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Abbrände",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14312,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Anheizfehler",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14313,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Heizfehler",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 14314,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Nachlegevorgänge",
+    "values": null,
+    "writable": false,
+    "range": null
+   }
+  ]
+ },
+ "eos78_3": {
+  "title": "EOS 7/8 #3",
+  "rec": [
+   10,
+   60,
+   "Brennraum und Abbrandstufe ändern sich während des Abbrands innerhalb von Sekunden"
+  ],
+  "registers": [
+   {
+    "reg": 24161,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Brennraum",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24162,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Kessel Wasser",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24163,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Schornstein",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24164,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T4",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24166,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T6",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24167,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T7",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24168,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NC",
+    "values": {
+     "0": "Tür geschlossen",
+     "1": "Tür offen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24169,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NO",
+    "values": {
+     "0": "Tür offen",
+     "1": "Tür geschlossen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24170,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "V",
+    "name": "Status Batterie",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24226,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Betriebsstufe EOS",
+    "values": {
+     "1": "Tür offen",
+     "2": "Stufe 1",
+     "3": "Stufe 2",
+     "4": "Stufe 3",
+     "5": "Stufe 4",
+     "6": "Stufe 5",
+     "7": "Ruhe"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24311,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Abbrände",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24312,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Anheizfehler",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24313,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Heizfehler",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 24314,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Anzahl der Nachlegevorgänge",
+    "values": null,
+    "writable": false,
+    "range": null
+   }
+  ]
+ },
+ "eos6": {
+  "title": "EOS 6 #1",
+  "rec": [
+   10,
+   60,
+   "Brennraum und Abbrandstufe ändern sich während des Abbrands innerhalb von Sekunden"
+  ],
+  "registers": [
+   {
+    "reg": 461,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Brennraum",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 462,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Kessel Wasser",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 463,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Schornstein",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 464,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T4",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 465,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T5",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 466,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T6",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 467,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T7",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 468,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NC",
+    "values": {
+     "0": "Tür geschlossen",
+     "1": "Tür offen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 469,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NO",
+    "values": {
+     "0": "Tür offen",
+     "1": "Tür geschlossen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 470,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "V",
+    "name": "Status Batterie",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 526,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Betriebsstufe EOS",
+    "values": {
+     "1": "Tür offen",
+     "2": "Stufe 1",
+     "3": "Stufe 2",
+     "4": "Stufe 3",
+     "5": "Stufe 4",
+     "6": "Stufe 5",
+     "7": "Ruhe"
+    },
+    "writable": false,
+    "range": null
+   }
+  ]
+ },
+ "eos6_2": {
+  "title": "EOS 6 #2",
+  "rec": [
+   10,
+   60,
+   "Brennraum und Abbrandstufe ändern sich während des Abbrands innerhalb von Sekunden"
+  ],
+  "registers": [
+   {
+    "reg": 10461,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Brennraum",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 10462,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Kessel Wasser",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 10463,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Schornstein",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 10464,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T4",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 10465,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T5",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 10466,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T6",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 10467,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T7",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 10468,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NC",
+    "values": {
+     "0": "Tür geschlossen",
+     "1": "Tür offen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 10469,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NO",
+    "values": {
+     "0": "Tür offen",
+     "1": "Tür geschlossen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 10470,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "V",
+    "name": "Status Batterie",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 10526,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Betriebsstufe EOS",
+    "values": {
+     "1": "Tür offen",
+     "2": "Stufe 1",
+     "3": "Stufe 2",
+     "4": "Stufe 3",
+     "5": "Stufe 4",
+     "6": "Stufe 5",
+     "7": "Ruhe"
+    },
+    "writable": false,
+    "range": null
+   }
+  ]
+ },
+ "eos6_3": {
+  "title": "EOS 6 #3",
+  "rec": [
+   10,
+   60,
+   "Brennraum und Abbrandstufe ändern sich während des Abbrands innerhalb von Sekunden"
+  ],
+  "registers": [
+   {
+    "reg": 20461,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Brennraum",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 20462,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Kessel Wasser",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 20463,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Temperatur Schornstein",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 20464,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T4",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 20465,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T5",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 20466,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T6",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 20467,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "EOS Sensor T7",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 20468,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NC",
+    "values": {
+     "0": "Tür geschlossen",
+     "1": "Tür offen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 20469,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Status Türkontakt NO",
+    "values": {
+     "0": "Tür offen",
+     "1": "Tür geschlossen"
+    },
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 20470,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "V",
+    "name": "Status Batterie",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 20526,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Betriebsstufe EOS",
+    "values": {
+     "1": "Tür offen",
+     "2": "Stufe 1",
+     "3": "Stufe 2",
+     "4": "Stufe 3",
+     "5": "Stufe 4",
+     "6": "Stufe 5",
+     "7": "Ruhe"
+    },
+    "writable": false,
+    "range": null
+   }
+  ]
+ },
+ "bsv": {
+  "title": "BSV Scheitholzvergaser",
+  "rec": [
+   30,
+   120,
+   "Puffer- und Vorlauftemperaturen ändern sich träge"
+  ],
+  "registers": [
+   {
+    "reg": 1461,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer mitte",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1462,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 1 Vorlauf",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1463,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer unten",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1464,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer oben",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1465,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Wetter",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1466,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 2 Vorlauf",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1561,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Solltemperatur WW-Speicher",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1581,
+    "kind": "HR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Heizkreis 1 ein/aus",
+    "values": {
+     "0": "Ein",
+     "1": "Aus"
+    },
+    "writable": true,
+    "range": [
+     0,
+     1
+    ]
+   },
+   {
+    "reg": 1582,
+    "kind": "HR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 1 wärmer/kälter",
+    "values": null,
+    "writable": true,
+    "range": [
+     -5,
+     5
+    ]
+   },
+   {
+    "reg": 1601,
+    "kind": "HR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Heizkreis 2 ein/aus",
+    "values": {
+     "0": "Ein",
+     "1": "Aus"
+    },
+    "writable": true,
+    "range": [
+     0,
+     1
+    ]
+   },
+   {
+    "reg": 1602,
+    "kind": "HR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 2 wärmer/kälter",
+    "values": null,
+    "writable": true,
+    "range": [
+     -5,
+     5
+    ]
+   }
+  ]
+ },
+ "bph": {
+  "title": "BPH Pelletheizung",
+  "rec": [
+   30,
+   120,
+   "Temperaturen ändern sich träge, Pelletzähler nur langsam"
+  ],
+  "registers": [
+   {
+    "reg": 5061,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 1 Vorlauf",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5062,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Brennraum",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5064,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer unten",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5065,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer mitte",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5066,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer oben",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5067,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Warmwasserspeicher",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5068,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Wetter",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5069,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 2 Vorlauf",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5101,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kg",
+    "name": "Pellets heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5102,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kg",
+    "name": "Pellets gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5103,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kg",
+    "name": "Pellets letzte 5 Tage",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5104,
+    "kind": "IR",
+    "signed": false,
+    "div": 1000,
+    "unit": "t",
+    "name": "Pellets letzte 4 Wochen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5105,
+    "kind": "IR",
+    "signed": false,
+    "div": 1000,
+    "unit": "t",
+    "name": "Pellets letzte 6 Monate",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5106,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Pellets akt. Jahr (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5107,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Pellets akt. Jahr (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5161,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Solltemperatur WW-Speicher",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 5201,
+    "kind": "HR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Heizkreis 1 ein/aus",
+    "values": {
+     "0": "Ein",
+     "1": "Aus"
+    },
+    "writable": true,
+    "range": [
+     0,
+     1
+    ]
+   },
+   {
+    "reg": 5202,
+    "kind": "HR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 1 wärmer/kälter",
+    "values": null,
+    "writable": true,
+    "range": [
+     -5,
+     5
+    ]
+   },
+   {
+    "reg": 5221,
+    "kind": "HR",
+    "signed": false,
+    "div": 1,
+    "unit": "",
+    "name": "Heizkreis 2 ein/aus",
+    "values": {
+     "0": "Ein",
+     "1": "Aus"
+    },
+    "writable": true,
+    "range": [
+     0,
+     1
+    ]
+   },
+   {
+    "reg": 5222,
+    "kind": "HR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Heizkreis 2 wärmer/kälter",
+    "values": null,
+    "writable": true,
+    "range": [
+     -5,
+     5
+    ]
+   }
+  ]
+ },
+ "scheit": {
+  "title": "Scheitikum/Scheitikus/Scheitini",
+  "rec": [
+   30,
+   180,
+   "nur Puffertemperaturen, die sich langsam ändern"
+  ],
+  "registers": [
+   {
+    "reg": 1061,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer mitte",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1062,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer unten",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1063,
+    "kind": "IR",
+    "signed": false,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer oben",
+    "values": null,
+    "writable": false,
+    "range": null
+   }
+  ]
+ },
+ "pellet": {
+  "title": "Pelletikum/Pelletikus/Pelletini",
+  "rec": [
+   30,
+   180,
+   "Temperaturen und Pelletzähler ändern sich langsam"
+  ],
+  "registers": [
+   {
+    "reg": 1261,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Brennraum",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1263,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer unten",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1264,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer mitte",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1265,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "Puffer oben",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1266,
+    "kind": "IR",
+    "signed": true,
+    "div": 10,
+    "unit": "°C",
+    "name": "WW-Speicher",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1301,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kg",
+    "name": "Pellets heute",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1302,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kg",
+    "name": "Pellets gestern",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1303,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kg",
+    "name": "Pellets letzte 5 Tage",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1304,
+    "kind": "IR",
+    "signed": false,
+    "div": 1000,
+    "unit": "t",
+    "name": "Pellets letzte 4 Wochen",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1305,
+    "kind": "IR",
+    "signed": false,
+    "div": 1000,
+    "unit": "t",
+    "name": "Pellets letzte 6 Monate",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1306,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kg",
+    "name": "Pellets akt. Jahr (High)",
+    "values": null,
+    "writable": false,
+    "range": null
+   },
+   {
+    "reg": 1307,
+    "kind": "IR",
+    "signed": false,
+    "div": 1,
+    "unit": "kg",
+    "name": "Pellets akt. Jahr (Low)",
+    "values": null,
+    "writable": false,
+    "range": null
+   }
+  ]
+ }
+}

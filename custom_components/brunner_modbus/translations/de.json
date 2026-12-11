@@ -1,0 +1,243 @@
+{
+  "config": {
+    "step": {
+      "reauth_confirm": {
+        "title": "Neu anmelden",
+        "description": "Der Brunner Modbus Server ({host}) hat das Passwort nicht akzeptiert. Bitte das aktuelle Passwort der Server-Konfiguration eingeben.",
+        "data": {
+          "password": "Passwort"
+        }
+      },
+      "detect_result": {
+        "title": "Erkannte Geräte",
+        "description": "{found} Geräte erkannt (✅). Bitte prüfen und bei Bedarf ändern:\n\n{results}",
+        "data": {
+          "groups": "Verbaute Komponenten",
+          "skip_silent": "Register ohne Antwort abschalten ({silent})"
+        },
+        "data_description": {
+          "skip_silent": "Register, die das Gerät nicht beantwortet, fragt der Server dann nicht mehr ab."
+        }
+      },
+      "user": {
+        "title": "Brunner Modbus",
+        "description": "Wie soll Home Assistant den BRUNNER Energiemanager lesen?",
+        "menu_options": {
+          "server": "Über den Brunner Modbus Server (HTTP)",
+          "direct": "Direkt per Modbus TCP am Gerät"
+        }
+      },
+      "server": {
+        "title": "Brunner Modbus Server",
+        "description": "Verbindung zum Brunner Modbus Server (liest den BRUNNER Energiemanager per Modbus TCP). Home Assistant fragt nur den Server ab, nicht das Gerät selbst.",
+        "data": {
+          "host": "Adresse",
+          "port": "Port",
+          "password": "Passwort (optional)",
+          "detect": "Geräte automatisch erkennen"
+        },
+        "data_description": {
+          "host": "IP-Adresse oder Name des Servers, z. B. 192.168.188.213",
+          "port": "Port des Brunner Modbus Servers, normalerweise 8122 (nicht der Modbus-Port des Geräts).",
+          "password": "Passwort der Server-Konfiguration. Nur nötig, um Heizkreise zu schalten oder Werte zu ändern (zusätzlich muss im Server BR_WRITE=1 gesetzt sein).",
+          "detect": "Der Server liest über seine Modbus-Verbindung alle bekannten Register und schlägt die verbauten Geräte vor. Braucht das Passwort."
+        }
+      },
+      "direct": {
+        "title": "Direkt per Modbus TCP",
+        "description": "Home Assistant liest den Energiemanager selbst, ohne Brunner Modbus Server (wie Version 0.2). Schreiben nur, wenn unten eingeschaltet. Viele Geräte erlauben nur eine Modbus-Verbindung: Daneben sollte kein Server das Gerät abfragen.",
+        "data": {
+          "host": "Adresse des Energiemanagers",
+          "port": "Modbus-Port",
+          "unit": "Unit-ID",
+          "offset": "Register-Offset",
+          "groups": "Verbaute Komponenten",
+          "detect": "Geräte automatisch erkennen",
+          "write": "Schreiben erlauben"
+        },
+        "data_description": {
+          "host": "IP-Adresse des Geräts, z. B. 192.168.178.92",
+          "port": "Modbus-TCP-Port des Geräts, meist 502 (bei dir evtl. 1502).",
+          "unit": "Meist 1.",
+          "offset": "Bei verschobenen oder unplausiblen Werten -1 versuchen.",
+          "groups": "Nur diese Geräte werden abgefragt; später unter Konfigurieren änderbar.",
+          "detect": "Liest alle bekannten Register und schlägt die verbauten Geräte vor (dauert bis zu einer Minute).",
+          "write": "Heizkreis ein/aus, wärmer/kälter, Sommer ab, Zirkulation und PV-Sperrkontakt als Schalter und Zahlen. Nur die im Brunner-Dokument freigegebenen Register, nur innerhalb ihres Bereichs. Am echten Gerät erst nach Test einschalten."
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "description": "Verbindungsart wählen. Beim Umstellen bleiben die Entitäten erhalten.",
+        "menu_options": {
+          "reconfigure_server": "Über den Brunner Modbus Server (HTTP)",
+          "reconfigure_direct": "Direkt per Modbus TCP am Gerät"
+        }
+      },
+      "reconfigure_server": {
+        "title": "Brunner Modbus Server ändern",
+        "data": {
+          "host": "Adresse",
+          "port": "Port",
+          "password": "Passwort (leer lassen = unverändert)"
+        },
+        "data_description": {
+          "port": "Port des Brunner Modbus Servers, normalerweise 8122 (nicht der Modbus-Port des Geräts)."
+        }
+      },
+      "reconfigure_direct": {
+        "title": "Direktverbindung ändern",
+        "description": "Home Assistant liest den Energiemanager selbst, ohne Brunner Modbus Server (wie Version 0.2). Schreiben nur, wenn unten eingeschaltet. Viele Geräte erlauben nur eine Modbus-Verbindung: Daneben sollte kein Server das Gerät abfragen.",
+        "data": {
+          "host": "Adresse des Energiemanagers",
+          "port": "Modbus-Port",
+          "unit": "Unit-ID",
+          "offset": "Register-Offset",
+          "groups": "Verbaute Komponenten",
+          "write": "Schreiben erlauben"
+        },
+        "data_description": {
+          "host": "IP-Adresse des Geräts, z. B. 192.168.178.92",
+          "port": "Modbus-TCP-Port des Geräts, meist 502 (bei dir evtl. 1502).",
+          "unit": "Meist 1.",
+          "offset": "Bei verschobenen oder unplausiblen Werten -1 versuchen.",
+          "groups": "Nur diese Geräte werden abgefragt; später unter Konfigurieren änderbar.",
+          "write": "Heizkreis ein/aus, wärmer/kälter, Sommer ab, Zirkulation und PV-Sperrkontakt als Schalter und Zahlen. Nur die im Brunner-Dokument freigegebenen Register, nur innerhalb ihres Bereichs. Am echten Gerät erst nach Test einschalten."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Der Server ist nicht erreichbar.",
+      "forbidden": "Der Server lehnt die IP-Adresse von Home Assistant ab (BR_ALLOW in /etc/brunner-modbus/brunner.env).",
+      "invalid_auth": "Passwort falsch, noch nicht gesetzt oder nach Fehlversuchen kurz gesperrt.",
+      "unknown": "Unerwarteter Fehler.",
+      "nothing_found": "Kein Gerät eindeutig erkannt. Vorausgewählt ist die bisherige Auswahl.",
+      "save_failed": "Der Server hat die Änderung abgelehnt.",
+      "no_groups": "Mindestens ein Gerät auswählen.",
+      "detect_needs_password": "Für die automatische Erkennung wird das Passwort des Servers gebraucht.",
+      "cannot_connect_direct": "Der Energiemanager antwortet nicht per Modbus TCP (Adresse, Port, Unit-ID prüfen; läuft daneben ein anderer Modbus-Client?)."
+    },
+    "abort": {
+      "already_configured": "Diese Verbindung ist bereits eingerichtet.",
+      "reauth_successful": "Erneut angemeldet.",
+      "reconfigure_successful": "Geändert.",
+      "detect_invalid_auth": "Automatische Erkennung nicht möglich: Das Passwort wird vom Server abgelehnt.",
+      "detect_cannot_connect": "Automatische Erkennung nicht möglich: Der Server erreicht den Energiemanager nicht oder antwortet nicht."
+    },
+    "progress": {
+      "detect": "Die Register aller bekannten Geräte werden vom Energiemanager gelesen. Das dauert je nach Gerät einige Sekunden bis zu einer Minute."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Brunner Modbus",
+        "description": "Was möchtest du einstellen?",
+        "menu_options": {
+          "detect_start": "Geräte automatisch erkennen",
+          "devices": "Geräte (verbaute Komponenten)",
+          "registers": "Register je Gerät",
+          "interval": "Abrufintervall in Home Assistant"
+        }
+      },
+      "interval": {
+        "title": "Abrufintervall",
+        "data": {
+          "scan_interval": "Abrufintervall"
+        },
+        "data_description": {
+          "scan_interval": "Wie oft Home Assistant den Server abfragt. Sinnvoll ist dasselbe Intervall wie im Server, schneller bringt keine neuen Werte."
+        }
+      },
+      "devices": {
+        "title": "Geräte",
+        "description": "Welche Brunner-Geräte sind verbaut? Nur diese werden abgefragt; ihre Entitäten erscheinen danach von selbst in Home Assistant. Abgewählte Geräte werden nicht verfügbar und lassen sich am Gerät löschen.",
+        "data": {
+          "groups": "Verbaute Komponenten"
+        }
+      },
+      "registers": {
+        "title": "Register",
+        "description": "Von welchem Gerät sollen die Register eingestellt werden?",
+        "data": {
+          "group": "Gerät"
+        }
+      },
+      "register_select": {
+        "title": "Register: {device}",
+        "description": "Haken = der Server fragt dieses Register ab ({total} verfügbar). ✎ = beschreibbar. Weniger Register verkürzen die Abfrage am Energiemanager.",
+        "data": {
+          "registers": "Register"
+        }
+      },
+      "detect_result": {
+        "title": "Erkannte Geräte",
+        "description": "{found} Geräte erkannt (✅). Bitte prüfen und bei Bedarf ändern:\n\n{results}",
+        "data": {
+          "groups": "Verbaute Komponenten",
+          "skip_silent": "Register ohne Antwort abschalten ({silent})"
+        },
+        "data_description": {
+          "skip_silent": "Register, die das Gerät nicht beantwortet, fragt der Server dann nicht mehr ab."
+        }
+      }
+    },
+    "abort": {
+      "password_required": "Dafür braucht die Integration das Passwort des Brunner Modbus Servers. Trage es unter ⋮ › Neu konfigurieren ein.",
+      "invalid_auth": "Das hinterlegte Passwort wird vom Server abgelehnt.",
+      "cannot_connect": "Der Brunner Modbus Server ist nicht erreichbar.",
+      "detect_invalid_auth": "Automatische Erkennung nicht möglich: Das Passwort wird vom Server abgelehnt.",
+      "detect_cannot_connect": "Automatische Erkennung nicht möglich: Der Server erreicht den Energiemanager nicht oder antwortet nicht."
+    },
+    "error": {
+      "no_groups": "Mindestens ein Gerät auswählen.",
+      "no_registers": "Mindestens ein Register auswählen.",
+      "save_failed": "Der Server hat die Änderung abgelehnt.",
+      "invalid_auth": "Das hinterlegte Passwort wird vom Server abgelehnt.",
+      "nothing_found": "Kein Gerät eindeutig erkannt. Vorausgewählt ist die bisherige Auswahl."
+    },
+    "progress": {
+      "detect": "Die Register aller bekannten Geräte werden vom Energiemanager gelesen. Das dauert je nach Gerät einige Sekunden bis zu einer Minute."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "device_connected": {
+        "name": "Energiemanager erreichbar"
+      }
+    },
+    "sensor": {
+      "last_poll": {
+        "name": "Letzte Geräteabfrage"
+      },
+      "poll_duration": {
+        "name": "Dauer der Abfrage"
+      },
+      "polls": {
+        "name": "Abfragen"
+      },
+      "poll_errors": {
+        "name": "Fehlgeschlagene Abfragen"
+      },
+      "registers_without_response": {
+        "name": "Register ohne Antwort"
+      },
+      "last_error": {
+        "name": "Letzter Fehler"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Brunner Modbus Server nicht erreichbar: {error}"
+    },
+    "forbidden": {
+      "message": "Der Brunner Modbus Server lehnt die IP-Adresse von Home Assistant ab (BR_ALLOW)."
+    },
+    "auth_failed": {
+      "message": "Anmeldung am Brunner Modbus Server fehlgeschlagen. Bitte das Passwort in der Integration erneuern."
+    },
+    "write_failed": {
+      "message": "{name} konnte nicht geschrieben werden: {error}"
+    }
+  }
+}

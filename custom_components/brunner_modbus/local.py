@@ -1,0 +1,385 @@
+"""Direktverbindung zum Energiemanager per Modbus TCP (ohne Brunner Modbus Server).
+
+Uebernimmt den schlanken, rein lesenden Modbus-Client aus Version 0.2 und liefert dieselben
+Antworten wie der Server (health, live, map, scan, Konfiguration). Dadurch arbeiten Koordinator,
+Entitaeten, Erkennung und Geraete-/Registerauswahl in beiden Verbindungsarten gleich.
+
+Hinweis: In dieser Verbindungsart ist Home Assistant der Modbus-Client am Geraet. Viele
+Energiemanager vertragen nur eine Verbindung; daneben sollte kein Server das Geraet abfragen.
+Schreiben (Modbus-Funktion 6) ist nur moeglich, wenn es beim Einrichten eingeschaltet wurde, und
+nur auf Holding-Register, die die Registerkarte als schreibbar fuehrt, innerhalb ihres Bereichs
+(wie der Server mit BR_WRITE=1).
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable
+import json
+from pathlib import Path
+import struct
+import time
+from typing import Any
+
+from .api import BrunnerConnectionError, BrunnerModbusError, BrunnerWriteError
+
+DEFAULT_GROUPS = ["bsh", "bhz"]
+REQUEST_PAUSE = 0.1  # Sekunden zwischen zwei Anfragen, wie im Server
+BLOCK_GAP = 8
+BLOCK_LEN = 60
+
+
+def _read_map() -> dict[str, Any]:
+    with open(Path(__file__).parent / "registers.json", encoding="utf-8") as f:
+        return json.load(f)
+
+
+# Beim Import lesen (HA importiert Integrationen im Executor), nicht spaeter im Event-Loop
+_MAP: dict[str, Any] = _read_map()
+
+
+def load_register_map() -> dict[str, Any]:
+    """Registerkarte im Format von GET /map des Servers (registers.json); nur lesen."""
+    return _MAP
+
+
+def ir_regs(rmap: dict[str, Any]) -> frozenset[int]:
+    """Registernummern, die es als Input-Register gibt."""
+    return frozenset(
+        r["reg"] for grp in rmap.values() for r in grp.get("registers", []) if r.get("kind") == "IR"
+    )
+
+
+def live_key(kind: str, reg: int, irs: frozenset[int]) -> str:
+    """Schluessel eines Registers in live/registers, wie im Server (brunnermap.live_key):
+    "3141"; ein Holding-Register mit der Nummer eines Input-Registers bekommt "<reg>h"
+    (z. B. 3185: IR "Waermeerzeuger 1 gestern", HR "Heizkreis 2 Sommer ab")."""
+    return f"{reg}h" if kind == "HR" and reg in irs else str(reg)
+
+
+def blocks(regs: list[tuple[str, int]]) -> list[tuple[str, int, int]]:
+    """Fasst Register gleichen Typs zu Lesebloecken zusammen (wie brunnermap.blocks)."""
+    out: list[tuple[str, int, int]] = []
+    for kind in ("IR", "HR"):
+        cur: list[int] | None = None
+        for r in sorted({a for k, a in regs if k == kind}):
+            if cur and r - cur[1] <= BLOCK_GAP and r - cur[0] < BLOCK_LEN:
+                cur[1] = r
+            else:
+                if cur:
+                    out.append((kind, cur[0], cur[1] - cur[0] + 1))
+                cur = [r, r]
+        if cur:
+            out.append((kind, cur[0], cur[1] - cur[0] + 1))
+    return out
+
+
+def decode(raw: int | None, reg: dict[str, Any]) -> tuple[Any, str | None]:
+    """Rohwert -> (Anzeigewert, Klartext), wie im Server."""
+    if raw is None:
+        return None, None
+    v = raw - 0x10000 if reg.get("signed") and raw >= 0x8000 else raw
+    d = abs(reg.get("div") or 1) or 1
+    val = v if d == 1 else round(v / d, 2)
+    return val, (reg.get("values") or {}).get(str(v))
+
+
+class _ModbusTcp:
+    """Minimaler Modbus-TCP-Client (Funktion 3/4 lesen), aus Version 0.2."""
+
+    def __init__(self, host: str, port: int, unit: int, timeout: float = 5) -> None:
+        self.host, self.port, self.unit, self.timeout = host, port, unit, timeout
+        self._r: asyncio.StreamReader | None = None
+        self._w: asyncio.StreamWriter | None = None
+        self._tid = 0
+        self._lock = asyncio.Lock()
+        self._last = 0.0
+
+    async def close(self) -> None:
+        if self._w is not None:
+            self._w.close()
+            try:
+                await self._w.wait_closed()
+            except OSError:
+                pass
+        self._r = self._w = None
+
+    async def read(self, kind: str, address: int, count: int = 1) -> list[int]:
+        fc = 4 if kind == "IR" else 3
+        async with self._lock:
+            gap = REQUEST_PAUSE - (time.monotonic() - self._last)
+            if gap > 0:
+                await asyncio.sleep(gap)
+            try:
+                reused = self._w is not None
+                try:
+                    return await asyncio.wait_for(self._read(fc, address, count), self.timeout)
+                except (ConnectionError, asyncio.IncompleteReadError, OSError):
+                    if not reused:
+                        raise
+                    # Geraet hat die offene Verbindung geschlossen (manche beantworten nur eine
+                    # Anfrage je Verbindung): einmal mit frischer Verbindung wiederholen
+                    await self.close()
+                    return await asyncio.wait_for(self._read(fc, address, count), self.timeout)
+            except BrunnerModbusError:
+                raise
+            except BaseException:
+                await self.close()
+                raise
+            finally:
+                self._last = time.monotonic()
+
+    async def write_register(self, address: int, raw: int) -> None:
+        """Ein Holding-Register schreiben (Funktion 6). Kein Wiederholen bei Verbindungsfehler:
+        ob der erste Versuch angekommen ist, ist dann unklar."""
+        async with self._lock:
+            gap = REQUEST_PAUSE - (time.monotonic() - self._last)
+            if gap > 0:
+                await asyncio.sleep(gap)
+            try:
+                pdu = await asyncio.wait_for(
+                    self._request(struct.pack(">BHH", 6, address, raw & 0xFFFF)), self.timeout
+                )
+            except BrunnerModbusError:
+                raise
+            except BaseException:
+                await self.close()
+                raise
+            finally:
+                self._last = time.monotonic()
+        if pdu[:5] != struct.pack(">BHH", 6, address, raw & 0xFFFF):
+            raise ConnectionError("unerwartete Antwort auf Schreibbefehl")
+
+    async def _request(self, req: bytes) -> bytes:
+        """Eine Anfrage (PDU) senden, Antwort-PDU zurueck; Modbus-Exception als Fehler."""
+        if self._w is None:
+            self._r, self._w = await asyncio.open_connection(self.host, self.port)
+        assert self._r is not None
+        self._tid = (self._tid + 1) & 0xFFFF
+        self._w.write(struct.pack(">HHHB", self._tid, 0, len(req) + 1, self.unit) + req)
+        await self._w.drain()
+        tid, _, length, _ = struct.unpack(">HHHB", await self._r.readexactly(7))
+        pdu = await self._r.readexactly(length - 1)
+        if tid != self._tid:
+            raise ConnectionError("falsche Transaktions-ID")
+        if pdu[0] & 0x80:
+            raise BrunnerModbusError(f"Modbus-Exception {pdu[1]}")
+        return pdu
+
+    async def _read(self, fc: int, address: int, count: int) -> list[int]:
+        pdu = await self._request(struct.pack(">BHH", fc, address, count))
+        if pdu[0] != fc or pdu[1] != 2 * count:
+            raise ConnectionError("unerwartete Antwort")
+        return list(struct.unpack(f">{count}H", pdu[2 : 2 + 2 * count]))
+
+
+class BrunnerLocalClient:
+    """Gleiche Schnittstelle wie BrunnerClient, aber direkt per Modbus TCP am Geraet."""
+
+    is_local = True
+
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        unit: int = 1,
+        offset: int = 0,
+        groups: list[str] | None = None,
+        skip: dict[str, list[int]] | None = None,
+        on_save: Callable[[dict[str, Any]], Awaitable[None] | None] | None = None,
+        write: bool = False,
+    ) -> None:
+        self.host, self.port, self.unit, self.offset = host, port, unit, offset
+        self._modbus = _ModbusTcp(host, port, unit)
+        self._map = load_register_map()
+        self._irs = ir_regs(self._map)
+        groups = [g for g in (groups or DEFAULT_GROUPS) if g in self._map]
+        self._config: dict[str, Any] = {
+            "groups": groups or list(DEFAULT_GROUPS),
+            "skip": {g: list(v) for g, v in (skip or {}).items()},
+            "write": bool(write),
+        }
+        # schreibbare Holding-Register laut Registerkarte: reg -> Eintrag
+        self._writable: dict[int, dict[str, Any]] = {
+            r["reg"]: r
+            for grp in self._map.values()
+            for r in grp.get("registers", [])
+            if r.get("kind") == "HR" and r.get("writable") and r.get("range")
+        }
+        self._on_save = on_save
+        self._state: dict[str, Any] = {
+            "started": time.time(), "last_ok": None, "last_error": None, "polls": 0,
+            "errors": 0, "block_errors": {}, "poll_dur": None, "poll_requests": 0, "poll_regs": 0,
+        }
+        self._live: dict[str, dict[str, Any]] = {}
+        self._poll_lock = asyncio.Lock()
+        self._polled_at = 0.0
+
+    # ---------------------------------------------------------------- wie BrunnerClient
+    @property
+    def base_url(self) -> str:
+        """Keine Weboberflaeche im Direktmodus."""
+        return ""
+
+    @property
+    def has_password(self) -> bool:
+        """Konfiguration (Geraete, Register) liegt in Home Assistant und braucht kein Passwort."""
+        return True
+
+    async def health(self) -> dict[str, Any]:
+        await self._ensure_polled()
+        return dict(self._state) | {"configured": True}
+
+    async def live(self) -> dict[str, Any]:
+        await self._ensure_polled()
+        return {"time": self._state["last_ok"], "values": self._live}
+
+    async def register_map(self) -> dict[str, Any]:
+        return self._map
+
+    async def server_config(self) -> dict[str, Any]:
+        return {k: (list(v) if isinstance(v, list) else v) for k, v in self._config.items()}
+
+    async def save_config(self, changes: dict[str, Any]) -> dict[str, Any]:
+        if "groups" in changes:
+            groups = [g for g in changes["groups"] if g in self._map]
+            if not groups:
+                raise BrunnerConnectionError("Mindestens ein Gerät auswählen")
+            self._config["groups"] = groups
+        if "skip" in changes:
+            self._config["skip"] = {g: sorted(int(r) for r in v) for g, v in changes["skip"].items()}
+        self._polled_at = 0.0  # beim naechsten Abruf neu lesen
+        if self._on_save is not None:
+            res = self._on_save(await self.server_config())
+            if asyncio.iscoroutine(res):
+                await res
+        return await self.server_config()
+
+    async def write(self, reg: int, value: float) -> None:
+        """Wert wie der Server pruefen, umrechnen und per Funktion 6 schreiben."""
+        if not self._config["write"]:
+            raise BrunnerWriteError("Schreiben ist in dieser Direktverbindung ausgeschaltet")
+        meta = self._writable.get(int(reg))
+        if meta is None:
+            raise BrunnerWriteError(f"Register {reg} ist nicht zum Schreiben freigegeben")
+        lo, hi = meta["range"]
+        if not lo <= value <= hi:
+            raise BrunnerWriteError(f"Wert {value:g} außerhalb von {lo}…{hi}")
+        div = abs(meta.get("div") or 1) or 1
+        raw = int(round(value * div))
+        if raw < 0 and not meta.get("signed"):
+            raise BrunnerWriteError(f"Register {reg} kennt keine negativen Werte")
+        try:
+            await self._modbus.write_register(int(reg) + self.offset, raw)
+        except BrunnerModbusError as err:
+            raise BrunnerWriteError(f"Gerät lehnt ab: {err}") from err
+        except (OSError, TimeoutError, EOFError, asyncio.IncompleteReadError) as err:
+            raise BrunnerConnectionError(f"{self.host}:{self.port}: {err or type(err).__name__}") from err
+        self._polled_at = 0.0  # beim naechsten Abruf neu lesen
+
+    async def scan(self, kind: str, start: int, end: int) -> dict[int, int]:
+        """Rohwerte start..end direkt vom Geraet (fuer die Erkennung)."""
+        try:
+            regs = await self._modbus.read(kind, start + self.offset, end - start + 1)
+        except BrunnerModbusError:
+            raise
+        except (OSError, TimeoutError, EOFError, asyncio.IncompleteReadError) as err:
+            raise BrunnerConnectionError(f"{self.host}:{self.port}: {err or type(err).__name__}") from err
+        return {start + i: r for i, r in enumerate(regs)}
+
+    async def test_connection(self) -> None:
+        """Prueft, ob das Geraet per Modbus antwortet (eine Modbus-Exception zaehlt als Antwort)."""
+        first = next(r for g in self._config["groups"] for r in self._map[g]["registers"])
+        try:
+            await self.scan(first["kind"], first["reg"], first["reg"])
+        except BrunnerModbusError:
+            return
+
+    async def close(self) -> None:
+        await self._modbus.close()
+
+    # ---------------------------------------------------------------- Abfrage
+    def _entries(self) -> list[dict[str, Any]]:
+        out = []
+        for g in self._config["groups"]:
+            skip = set(self._config["skip"].get(g, []))
+            out.extend(r | {"group": g} for r in self._map[g]["registers"] if r["reg"] not in skip)
+        return out
+
+    async def _ensure_polled(self) -> None:
+        async with self._poll_lock:
+            if time.monotonic() - self._polled_at < 2:
+                return  # health und live desselben Abrufs teilen sich eine Abfrage
+            try:
+                await self._poll()
+            finally:
+                self._polled_at = time.monotonic()
+
+    async def _poll(self) -> None:
+        ents = self._entries()
+        wanted = {(e["kind"], e["reg"]) for e in ents}
+        raw: dict[tuple[str, int], int] = {}
+        berr: dict[str, str] = {}
+        requests = 0
+        t0 = time.monotonic()
+        conn_error: Exception | None = None
+        for kind, start, cnt in blocks(sorted(wanted)):
+            if conn_error is not None:
+                break
+            try:
+                requests += 1
+                regs = await self._modbus.read(kind, start + self.offset, cnt)
+                raw.update({(kind, start + i): r for i, r in enumerate(regs)})
+                continue
+            except BrunnerModbusError:
+                pass  # Block mit Luecke: einzeln nachlesen
+            except (OSError, TimeoutError, EOFError, asyncio.IncompleteReadError) as err:
+                conn_error = err
+                break
+            for reg in range(start, start + cnt):
+                if (kind, reg) not in wanted:
+                    continue
+                try:
+                    requests += 1
+                    raw[(kind, reg)] = (await self._modbus.read(kind, reg + self.offset, 1))[0]
+                except BrunnerModbusError as err:
+                    berr[f"{kind}{reg}"] = str(err)
+                except (OSError, TimeoutError, EOFError, asyncio.IncompleteReadError) as err:
+                    conn_error = err
+                    break
+        self._state["poll_requests"] = requests
+        self._state["poll_regs"] = len(ents)
+        if conn_error is not None and not raw:
+            self._state["errors"] += 1
+            self._state["last_error"] = (
+                f"{time.strftime('%H:%M:%S')}: {conn_error or type(conn_error).__name__}"
+            )
+            return  # letzte Werte bleiben; nach STALE_AFTER gelten sie als veraltet
+        live: dict[str, dict[str, Any]] = {}
+        for e in ents:
+            val, text = decode(raw.get((e["kind"], e["reg"])), e)
+            live[live_key(e["kind"], e["reg"], self._irs)] = {
+                "group": e["group"], "reg": e["reg"], "kind": e["kind"], "name": e["name"],
+                "value": val, "unit": e["unit"], "text": text,
+                "writable": self._config["write"] and e["reg"] in self._writable and e["kind"] == "HR",
+            }
+        # 32-Bit-Summen aus (Low)/(High), wie im Server
+        for k, e in list(live.items()):
+            if not e["name"].endswith("(Low)"):
+                continue
+            hi_name = e["name"][:-5] + "(High)"
+            hi = next((x for x in live.values() if x["name"] == hi_name and x["group"] == e["group"]), None)
+            lo_raw = raw.get((e["kind"], e["reg"]))
+            hi_raw = raw.get((hi["kind"], hi["reg"])) if hi else None
+            if lo_raw is not None and hi_raw is not None:
+                live[k + "+"] = {
+                    "group": e["group"], "reg": e["reg"], "kind": e["kind"],
+                    "name": e["name"][:-6] + " gesamt", "value": (hi_raw << 16) | lo_raw,
+                    "unit": e["unit"], "text": None, "writable": False,
+                }
+        self._live = live
+        self._state.update(
+            last_ok=time.time(), block_errors=berr, polls=self._state["polls"] + 1,
+            poll_dur=round(time.monotonic() - t0, 2),
+            last_error=None if conn_error is None else self._state["last_error"],
+        )

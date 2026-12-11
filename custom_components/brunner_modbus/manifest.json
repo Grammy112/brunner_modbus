@@ -1,0 +1,14 @@
+{
+  "domain": "brunner_modbus",
+  "name": "Brunner Modbus",
+  "codeowners": [
+    "@Grammy112"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Grammy112/brunner_modbus",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Grammy112/brunner_modbus/issues",
+  "requirements": [],
+  "version": "1.5.0"
+}
