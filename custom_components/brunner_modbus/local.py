@@ -24,6 +24,13 @@ from .errors import BrunnerConnectionError, BrunnerModbusError, BrunnerWriteErro
 
 DEFAULT_GROUPS = ["bsh", "bhz"]
 REQUEST_PAUSE = 0.1  # Sekunden zwischen zwei Anfragen
+# Nach dem Schliessen braucht der BRUNNER-Energiemanager einige Sekunden, bis er eine neue
+# Verbindung annimmt (er bedient nur eine); sonst trennt er sie sofort wieder.
+RECONNECT_PAUSE = 5.0
+REQUEST_TIMEOUT = 8.0  # der Energiemanager antwortet mitunter erst nach 2-3 s
+MAX_REGS = 125
+# 0x0FA0 = 400,0 °C: so meldet der Energiemanager einen nicht angeschlossenen Fuehler
+NO_SENSOR = 0x0FA0
 BLOCK_GAP = 8
 BLOCK_LEN = 60
 
@@ -79,6 +86,8 @@ def decode(raw: int | None, reg: dict[str, Any]) -> tuple[Any, str | None]:
         return None, None
     v = raw - 0x10000 if reg.get("signed") and raw >= 0x8000 else raw
     d = abs(reg.get("div") or 1) or 1
+    if raw == NO_SENSOR and reg.get("unit") == "°C":
+        return None, None
     val = v if d == 1 else round(v / d, 2)
     return val, (reg.get("values") or {}).get(str(v))
 
@@ -86,13 +95,15 @@ def decode(raw: int | None, reg: dict[str, Any]) -> tuple[Any, str | None]:
 class _ModbusTcp:
     """Minimaler Modbus-TCP-Client (Funktion 3/4 lesen), aus Version 0.2."""
 
-    def __init__(self, host: str, port: int, unit: int, timeout: float = 5) -> None:
+    def __init__(self, host: str, port: int, unit: int, timeout: float = REQUEST_TIMEOUT) -> None:
         self.host, self.port, self.unit, self.timeout = host, port, unit, timeout
         self._r: asyncio.StreamReader | None = None
         self._w: asyncio.StreamWriter | None = None
         self._tid = 0
         self._lock = asyncio.Lock()
         self._last = 0.0
+        self._closed_at = 0.0
+        self.reconnect_pause = RECONNECT_PAUSE
 
     async def close(self) -> None:
         if self._w is not None:
@@ -101,7 +112,15 @@ class _ModbusTcp:
                 await self._w.wait_closed()
             except OSError:
                 pass
+            self._closed_at = time.monotonic()
         self._r = self._w = None
+
+    async def _pause_before_connect(self) -> None:
+        """Vor einer neuen Verbindung warten, bis das Geraet die alte freigegeben hat."""
+        if self._w is None and self._closed_at:
+            gap = self.reconnect_pause - (time.monotonic() - self._closed_at)
+            if gap > 0:
+                await asyncio.sleep(gap)
 
     async def read(self, kind: str, address: int, count: int = 1) -> list[int]:
         fc = 4 if kind == "IR" else 3
@@ -111,14 +130,16 @@ class _ModbusTcp:
                 await asyncio.sleep(gap)
             try:
                 reused = self._w is not None
+                await self._pause_before_connect()
                 try:
                     return await asyncio.wait_for(self._read(fc, address, count), self.timeout)
-                except (ConnectionError, asyncio.IncompleteReadError, OSError):
-                    if not reused:
-                        raise
+                except (ConnectionError, asyncio.IncompleteReadError, OSError) as err:
+                    if not reused or isinstance(err, TimeoutError):
+                        raise  # keine Antwort: nicht sofort erneut fragen
                     # Geraet hat die offene Verbindung geschlossen (manche beantworten nur eine
                     # Anfrage je Verbindung): einmal mit frischer Verbindung wiederholen
                     await self.close()
+                    await self._pause_before_connect()
                     return await asyncio.wait_for(self._read(fc, address, count), self.timeout)
             except BrunnerModbusError:
                 raise
@@ -135,6 +156,7 @@ class _ModbusTcp:
             gap = REQUEST_PAUSE - (time.monotonic() - self._last)
             if gap > 0:
                 await asyncio.sleep(gap)
+            await self._pause_before_connect()
             try:
                 pdu = await asyncio.wait_for(
                     self._request(struct.pack(">BHH", 6, address, raw & 0xFFFF)), self.timeout
@@ -209,7 +231,11 @@ class BrunnerLocalClient:
         self._state: dict[str, Any] = {
             "started": time.time(), "last_ok": None, "last_error": None, "polls": 0,
             "errors": 0, "block_errors": {}, "poll_dur": None, "poll_requests": 0, "poll_regs": 0,
+            "hr_via_ir": False,
         }
+        # Holding-Register ueber Input-Register derselben Adresse lesen (BRUNNER beantwortet
+        # Funktion 3 nicht); wird beim ersten Schweigen auf eine Holding-Abfrage eingeschaltet
+        self._hr_via_ir = False
         self._live: dict[str, dict[str, Any]] = {}
         self._poll_lock = asyncio.Lock()
         self._polled_at = 0.0
@@ -268,12 +294,46 @@ class BrunnerLocalClient:
     async def scan(self, kind: str, start: int, end: int) -> dict[int, int]:
         """Rohwerte start..end direkt vom Geraet (fuer die Erkennung)."""
         try:
-            regs = await self._modbus.read(kind, start + self.offset, end - start + 1)
+            regs = await self._read_regs(kind, start, end - start + 1)
         except BrunnerModbusError:
             raise
         except (OSError, TimeoutError, EOFError, asyncio.IncompleteReadError) as err:
             raise BrunnerConnectionError(f"{self.host}:{self.port}: {err or type(err).__name__}") from err
-        return {start + i: r for i, r in enumerate(regs)}
+        return {start + i: r for i, r in enumerate(regs) if r is not None}
+
+    async def _read_regs(self, kind: str, start: int, count: int) -> list[int | None]:
+        """Register start..start+count-1 lesen, mit den Eigenheiten des BRUNNER-Energiemanagers.
+
+        * Er liefert den ersten (laut Brunner auch den letzten) Wert einer Abfrage falsch: Es
+          wird ein Register davor und eins danach mitgelesen und verworfen. Kennt das Geraet die
+          Nachbarregister nicht (Modbus-Exception), wird ohne Rand gelesen.
+        * Funktion 3 (Holding-Register) beantwortet er nicht: Schweigt das Geraet darauf, werden
+          Holding-Register ueber Input-Register derselben Adresse gelesen (wie in der Brunner-
+          Anleitung). Adressen, unter denen ein anderes Input-Register liegt, bleiben dann leer.
+        """
+        fc_kind = kind
+        if kind == "HR" and self._hr_via_ir:
+            fc_kind = "IR"
+        try:
+            regs: list[int | None] = list(await self._read_padded(fc_kind, start, count))
+        except (TimeoutError, asyncio.TimeoutError):
+            if kind != "HR" or self._hr_via_ir:
+                raise
+            self._hr_via_ir = True
+            self._state["hr_via_ir"] = True
+            return await self._read_regs(kind, start, count)
+        if fc_kind != kind:
+            regs = [None if (start + i) in self._irs else r for i, r in enumerate(regs)]
+        return regs
+
+    async def _read_padded(self, kind: str, start: int, count: int) -> list[int]:
+        addr = start + self.offset
+        if addr >= 1 and count + 2 <= MAX_REGS:
+            try:
+                return (await self._modbus.read(kind, addr - 1, count + 2))[1:-1]
+            except BrunnerModbusError:
+                pass  # Nachbarregister unbekannt: ohne Rand lesen
+        return await self._modbus.read(kind, addr, count)
 
     async def test_connection(self) -> None:
         """Prueft, ob das Geraet per Modbus antwortet (eine Modbus-Exception zaehlt als Antwort)."""
@@ -316,8 +376,8 @@ class BrunnerLocalClient:
                 break
             try:
                 requests += 1
-                regs = await self._modbus.read(kind, start + self.offset, cnt)
-                raw.update({(kind, start + i): r for i, r in enumerate(regs)})
+                regs = await self._read_regs(kind, start, cnt)
+                raw.update({(kind, start + i): r for i, r in enumerate(regs) if r is not None})
                 continue
             except BrunnerModbusError:
                 pass  # Block mit Luecke: einzeln nachlesen
@@ -329,7 +389,9 @@ class BrunnerLocalClient:
                     continue
                 try:
                     requests += 1
-                    raw[(kind, reg)] = (await self._modbus.read(kind, reg + self.offset, 1))[0]
+                    val = (await self._read_regs(kind, reg, 1))[0]
+                    if val is not None:
+                        raw[(kind, reg)] = val
                 except BrunnerModbusError as err:
                     berr[f"{kind}{reg}"] = str(err)
                 except (OSError, TimeoutError, EOFError, asyncio.IncompleteReadError) as err:

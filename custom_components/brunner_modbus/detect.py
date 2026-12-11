@@ -4,7 +4,7 @@ Die Register jeder Gruppe der Registerkarte werden ueber die Modbus-Verbindung d
 Energiemanager gelesen. Eine Gruppe gilt als verbaut, wenn das Geraet ihre
 Register beantwortet und die Werte plausibel aussehen:
 
-  * Temperatur (°C) zwischen -40 und 150 °C und kein Platzhalter (0, 0x7FFF, 0x8000, 0xFFFF)
+  * Temperatur (°C) zwischen -40 und 150 °C und kein Platzhalter (0, 0x7FFF, 0x8000, 0xFFFF, 0x0FA0)
   * Statuswert, der in der Werteliste des Registers steht (0 zaehlt nicht)
   * Batteriespannung (V) zwischen 2 und 4 V (EOS)
   * Leistung/Zaehler/Druck/Gewicht ungleich 0 und kein Platzhalter
@@ -24,7 +24,8 @@ from .errors import BrunnerModbusError
 from .local import BrunnerLocalClient
 
 MAX_BLOCK = 125
-PLACEHOLDERS = {0x7FFF, 0x8000, 0xFFFF}
+# 0x0FA0 = 400,0 °C: BRUNNER fuer "Fuehler nicht angeschlossen"
+PLACEHOLDERS = {0x7FFF, 0x8000, 0xFFFF, 0x0FA0}
 TEMP_RANGE = (-40.0, 150.0)
 BATTERY_RANGE = (2.0, 4.0)
 # Ab dieser Punktzahl gilt eine Gruppe als verbaut

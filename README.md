@@ -18,6 +18,16 @@ Das passende Dashboard: [Brunner Dashboard](https://github.com/Grammy112/brunner
 
 # Änderungen
 
+## 1.7.0
+
+Angepasst an das Verhalten eines echten BRUNNER-Energiemanagers (Port 1502, Unit-ID 1):
+
+- **Erster und letzter Wert einer Abfrage:** Der Energiemanager liefert sie falsch (siehe Brunner-Anleitung „Einbindung des Energiemanagers in Smart-Home-Systeme“). Jede Abfrage beginnt jetzt ein Register früher und endet eins später; diese Randwerte werden verworfen. Geräte, die die Nachbarregister nicht kennen, werden wie bisher gelesen. Der Register-Offset bleibt dafür auf 0.
+- **Kein Fühler:** 400,0 °C (0x0FA0) bedeutet „Fühler nicht angeschlossen“. Solche Temperaturen sind jetzt „nicht verfügbar“ und zählen bei der automatischen Erkennung nicht als plausibel.
+- **Holding-Register:** Der Energiemanager beantwortet Funktion 3 nicht. Schweigt das Gerät darauf, werden Holding-Register über die Input-Register derselben Adresse gelesen (wie in der Brunner-Anleitung). Schreiben bleibt unverändert. Unter Diagnose zeigt `hr_via_ir`, ob das aktiv ist.
+- **Langsame Antworten, nur eine Verbindung:** Wartezeit je Anfrage 8 s statt 5 s; nach einer Zeitüberschreitung wird nicht sofort erneut gefragt, und vor einer neuen Verbindung wartet die Integration 5 s, bis der Energiemanager die alte freigegeben hat.
+- Wichtig: Der Energiemanager bedient nur **eine** Modbus-Verbindung. Daneben darf kein anderes Programm (z. B. ein `modbus:`-Abschnitt in der configuration.yaml) dieselbe Adresse abfragen.
+
 ## 1.6.2
 
 - Einrichtungsformular: Unit-ID als Zahlenfeld statt Schieberegler (Standard 1). Hilfetexte ohne Beispieladresse und Port aus der Entwicklung; der Modbus-Port ist meist 502.
