@@ -18,6 +18,12 @@ Das passende Dashboard: [Brunner Dashboard](https://github.com/Grammy112/brunner
 
 # Änderungen
 
+## 1.7.5
+
+- Geräteerkennung am BRUNNER-Energiemanager: Schweigt das Gerät auf die Register eines Moduls, das nicht verbaut ist, gilt dieses Modul als „keine Antwort“, statt die ganze Erkennung mit „keine Verbindung“ abzubrechen. Die übrigen Register des Moduls werden dann übersprungen. Nur wenn kein einziges Modul antwortet, ist es ein Verbindungsfehler.
+- Die Erkennung liest in denselben Blöcken wie der Betrieb.
+- Hinweis: Der Energiemanager erlaubt nur eine Verbindung. Für die Erkennung eine schon eingerichtete Brunner-Integration vorher deaktivieren. Die Erkennung dauert dort 2–3 Minuten.
+
 ## 1.7.4
 
 - Register 2956 heißt jetzt „Solar Kollektor außen (2)“ (bisher derselbe Name wie 2950).

@@ -20,7 +20,7 @@ import struct
 import time
 from typing import Any
 
-from .errors import BrunnerConnectionError, BrunnerModbusError, BrunnerWriteError
+from .errors import BrunnerConnectionError, BrunnerModbusError, BrunnerNoAnswer, BrunnerWriteError
 
 DEFAULT_GROUPS = ["bsh", "bhz"]
 REQUEST_PAUSE = 0.1  # Sekunden zwischen zwei Anfragen
@@ -305,7 +305,9 @@ class BrunnerLocalClient:
             regs = await self._read_regs(kind, start, end - start + 1)
         except BrunnerModbusError:
             raise
-        except (OSError, TimeoutError, EOFError, asyncio.IncompleteReadError) as err:
+        except (TimeoutError, asyncio.TimeoutError) as err:
+            raise BrunnerNoAnswer(f"{self.host}:{self.port}: keine Antwort") from err
+        except (OSError, EOFError, asyncio.IncompleteReadError) as err:
             raise BrunnerConnectionError(f"{self.host}:{self.port}: {err or type(err).__name__}") from err
         return {start + i: r for i, r in enumerate(regs) if r is not None}
 

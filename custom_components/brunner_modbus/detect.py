@@ -9,8 +9,10 @@ Register beantwortet und die Werte plausibel aussehen:
   * Batteriespannung (V) zwischen 2 und 4 V (EOS)
   * Leistung/Zaehler/Druck/Gewicht ungleich 0 und kein Platzhalter
 
-Bereiche werden in Bloecken gelesen; lehnt das Geraet einen Block ab, wird registerweise
-nachgelesen, damit auch einzelne fehlende Register gefunden werden. Die Grenzwerte sind ohne
+Bereiche werden in Bloecken gelesen (wie im Betrieb); lehnt das Geraet einen Block ab, wird
+registerweise nachgelesen. Schweigt es auf einen Block (der BRUNNER-Energiemanager antwortet auf
+Geraete, die er nicht hat, gar nicht), gilt die ganze Gruppe als nicht verbaut; erst wenn keine
+einzige Gruppe antwortet, ist es ein Verbindungsfehler. Registerweise nachgelesen wird, damit auch einzelne fehlende Register gefunden werden. Die Grenzwerte sind ohne
 echtes Geraet geschaetzt und werden mit dem Energiemanager nachgeschaerft.
 """
 
@@ -20,8 +22,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .errors import BrunnerModbusError
-from .local import BrunnerLocalClient
+from .errors import BrunnerConnectionError, BrunnerModbusError, BrunnerNoAnswer
+from .local import BrunnerLocalClient, blocks
 
 MAX_BLOCK = 125
 # 0x0FA0, 0x2710, 0xCCCC, 0x04B0, 0x34BC: BRUNNER fuer "Fuehler nicht angeschlossen"
@@ -97,9 +99,13 @@ def _blocks(regs: list[int]) -> list[tuple[int, int]]:
 
 
 async def _read(client: BrunnerLocalClient, kind: str, regs: list[int]) -> dict[int, int | None]:
-    """Liest Register; None = Geraet lehnt das Register ab."""
+    """Liest Register; None = Geraet lehnt das Register ab.
+
+    BrunnerNoAnswer (Schweigen) wird weitergereicht: die Gruppe gilt dann als nicht verbaut.
+    """
     values: dict[int, int | None] = {}
-    for start, end in _blocks(regs):
+    for _kind, start, cnt in blocks(sorted((kind, r) for r in set(regs))):
+        end = start + cnt - 1
         try:
             block = await client.scan(kind, start, end)
         except BrunnerModbusError:
@@ -151,15 +157,23 @@ async def detect(
     """Prueft alle Gruppen der Registerkarte; liefert {gruppe: GroupResult}."""
     results: dict[str, GroupResult] = {}
     groups = list(register_map.items())
+    no_answer: BrunnerNoAnswer | None = None
     for n, (group, info) in enumerate(groups):
         values: dict[tuple[str, int], int | None] = {}
-        for kind in ("IR", "HR"):
-            regs = [r["reg"] for r in info.get("registers", []) if r["kind"] == kind]
-            if regs:
-                values.update({(kind, r): v for r, v in (await _read(client, kind, regs)).items()})
+        try:
+            for kind in ("IR", "HR"):
+                regs = [r["reg"] for r in info.get("registers", []) if r["kind"] == kind]
+                if regs:
+                    values.update({(kind, r): v for r, v in (await _read(client, kind, regs)).items()})
+        except BrunnerNoAnswer as err:
+            # Schweigen: dieses Geraet gibt es nicht; restliche Bloecke der Gruppe ueberspringen
+            no_answer = err
+            values = {}
         results[group] = evaluate(group, info, values)
         if progress is not None:
             ret = progress((n + 1) / len(groups))
             if ret is not None:
                 await ret
+    if no_answer is not None and not any(r.answered for r in results.values()):
+        raise BrunnerConnectionError(str(no_answer)) from no_answer
     return results

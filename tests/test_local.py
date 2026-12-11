@@ -133,3 +133,29 @@ async def test_unreadable_holding_register_disabled(hass, monkeypatch):
     assert "Solar Kollektor außen (2)" in names
     assert len(names) == len(set(names))
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_detect_silent_groups(hass, monkeypatch):
+    """Geraete, auf die der Energiemanager schweigt, gelten als nicht verbaut statt als Verbindungsfehler."""
+    local = await _local(hass)
+    detect = importlib.import_module(local.__name__.rsplit(".", 1)[0] + ".detect")
+    rmap = local.load_register_map()
+    present = {r["reg"] for g in ("bhz", "bph") for r in rmap[g]["registers"]}
+
+    async def fake_read(self, kind, address, count=1):
+        if kind == "HR" or address not in present or address + count - 1 not in present:
+            raise TimeoutError
+        vals = [truth(address + i) for i in range(count)]
+        vals[0] = vals[-1]
+        return vals
+
+    monkeypatch.setattr(local._ModbusTcp, "read", fake_read)
+    monkeypatch.setattr(local._ModbusTcp, "_pause_before_connect", lambda self: _noop())
+    client = local.BrunnerLocalClient("127.0.0.1", 1502, groups=["bhz"])
+    res = await detect.detect(client, rmap)
+    assert res["bhz"].found and res["bph"].found
+    assert not res["bsv"].found and res["bsv"].answered == 0
+
+
+async def _noop():
+    return None
