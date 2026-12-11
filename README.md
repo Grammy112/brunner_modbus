@@ -18,6 +18,11 @@ Das passende Dashboard: [Brunner Dashboard](https://github.com/Grammy112/brunner
 
 # Änderungen
 
+## 1.7.4
+
+- Register 2956 heißt jetzt „Solar Kollektor außen (2)“ (bisher derselbe Name wie 2950).
+- Liest das Gerät Holding-Register über Input-Register (BRUNNER-Energiemanager), wird „Heizkreis 2 Sommer ab“ (3185) nicht mehr als leeres Eingabefeld angelegt, sondern deaktiviert: Unter derselben Adresse liegt „Wärmeerzeuger 1 gestern“, der Wert ist so nicht lesbar.
+
 ## 1.7.3
 
 - Wärmemengen der Heizzentrale nach dem Brunner-Display korrigiert (Heizkreis 1, 2, Warmwasser, Solar, PV, Kachelofenkreis, Wärmeerzeuger 1):

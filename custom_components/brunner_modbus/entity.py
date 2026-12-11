@@ -171,6 +171,16 @@ def add_register_entities(
         uid = known[key]
         return uid is not None and registry.async_get_entity_id(platform, DOMAIN, uid) is None
 
+    def _disable_unreadable(key: str) -> None:
+        meta = register_meta(coordinator, key)
+        uid = (
+            f"{coordinator.config_entry.entry_id}_{meta.get('group', 'unbekannt')}_"
+            f"{meta.get('kind', 'IR')}{key[:-1]}"
+        )
+        eid = registry.async_get_entity_id(platform, DOMAIN, uid)
+        if eid and (ent := registry.async_get(eid)) and ent.disabled_by is None:
+            registry.async_update_entity(eid, disabled_by=er.RegistryEntryDisabler.INTEGRATION)
+
     @callback
     def _check() -> None:
         if not coordinator.data:
@@ -181,6 +191,13 @@ def add_register_entities(
             if platform_for(coordinator, key) != platform:
                 continue
             if key in known and not _gone(key):
+                continue
+            if key.endswith("h") and coordinator.data.health.get("hr_via_ir"):
+                # Holding-Register, das das Geraet nur ueber Input-Register liefert; unter seiner
+                # Adresse liegt ein anderes Input-Register (z. B. 3185): nie lesbar, also keine
+                # Entitaet. Eine schon angelegte wird deaktiviert statt leer angezeigt.
+                _disable_unreadable(key)
+                known[key] = None
                 continue
             ent = factory(coordinator, key)
             known[key] = ent.unique_id if ent is not None else None

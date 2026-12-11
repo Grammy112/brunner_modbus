@@ -94,3 +94,42 @@ async def test_well_behaved_device_unchanged(hass, monkeypatch):
     live = (await client.live())["values"]
     assert live["2941"]["value"] == 40.0
     assert (await client.health())["hr_via_ir"] is False
+
+
+async def test_unreadable_holding_register_disabled(hass, monkeypatch):
+    """HR 3185 (Heizkreis 2 Sommer ab) ist bei Lesen ueber Input-Register nie lesbar: keine leere Entitaet."""
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    local = await _local(hass)
+    known = {r["reg"] for g in local.load_register_map().values() for r in g["registers"]}
+
+    async def fake_read(self, kind, address, count=1):
+        if kind == "HR" or address not in known or address + count - 1 not in known:
+            raise TimeoutError
+        vals = [truth(address + i) for i in range(count)]
+        vals[0] = vals[-1]
+        return vals
+
+    async def no_close(self):
+        return None
+
+    monkeypatch.setattr(local._ModbusTcp, "read", fake_read)
+    monkeypatch.setattr(local._ModbusTcp, "close", no_close)
+    entry = MockConfigEntry(
+        domain="brunner_modbus", unique_id="127.0.0.1:1502",
+        data={"mode": "direct", "host": "127.0.0.1", "port": 1502, "unit": 1, "offset": 0, "write": True},
+        options={"direct_groups": ["bhz"]},
+    )
+    entry.add_to_hass(hass)
+    reg = er.async_get(hass)
+    old = reg.async_get_or_create("number", "brunner_modbus", f"{entry.entry_id}_bhz_HR3185", config_entry=entry)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert reg.async_get(old.entity_id).disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert reg.async_get_entity_id("number", "brunner_modbus", f"{entry.entry_id}_bhz_HR3165") is not None
+    names = [e.original_name for e in er.async_entries_for_config_entry(reg, entry.entry_id)]
+    assert "Solar Kollektor außen (2)" in names
+    assert len(names) == len(set(names))
+    await hass.config_entries.async_unload(entry.entry_id)
