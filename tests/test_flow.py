@@ -73,12 +73,12 @@ async def test_direct_entry_loads(hass):
                             options={"direct_groups": ["bhz"], "direct_skip": {}})
     entry.add_to_hass(hass)
 
+    from custom_components.brunner_modbus import diagnostics, local  # vor patch() laden
+
     async def fake_read(self, kind, address, count=1):
         return [400] * count  # 40,0 °C bei Teiler 10
 
-    with patch("custom_components.brunner_modbus.local._ModbusTcp.read", fake_read), patch(
-        "custom_components.brunner_modbus.local._ModbusTcp.close", AsyncMock()
-    ):
+    with patch.object(local._ModbusTcp, "read", fake_read), patch.object(local._ModbusTcp, "close", AsyncMock()):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         assert entry.state is ConfigEntryState.LOADED
@@ -87,7 +87,6 @@ async def test_direct_entry_loads(hass):
         hub = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
         assert hub is not None and hub.name == "Brunner Modbus"
         assert len(hass.states.async_entity_ids("sensor")) > 10
-        diag = __import__("custom_components.brunner_modbus.diagnostics", fromlist=["x"])
-        d = await diag.async_get_config_entry_diagnostics(hass, entry)
+        d = await diagnostics.async_get_config_entry_diagnostics(hass, entry)
         assert "config" in d and d["config"]["groups"] == ["bhz"]
         assert await hass.config_entries.async_unload(entry.entry_id)
