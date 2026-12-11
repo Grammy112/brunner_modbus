@@ -25,7 +25,7 @@ from .local import BrunnerLocalClient
 
 MAX_BLOCK = 125
 # 0x0FA0, 0x2710, 0xCCCC, 0x04B0, 0x34BC: BRUNNER fuer "Fuehler nicht angeschlossen"
-PLACEHOLDERS = {0x7FFF, 0x8000, 0xFFFF, 0x0FA0, 0x2710, 0xCCCC, 0x04B0, 0x34BC}
+PLACEHOLDERS = {0x7FFF, 0x8000, 0xFFFF, 0x0FA0, 0x2710, 0xCCCC, 0x3334, 0x04B0, 0x34BC}
 TEMP_RANGE = (-40.0, 150.0)
 BATTERY_RANGE = (2.0, 4.0)
 # Ab dieser Punktzahl gilt eine Gruppe als verbaut

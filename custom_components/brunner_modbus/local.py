@@ -32,7 +32,8 @@ MAX_REGS = 125
 # So meldet der Energiemanager einen nicht angeschlossenen Fuehler (gemessen an einer Anlage):
 # 0x0FA0 = 400,0 °C, 0x2710 = 1000,0 °C, 0xCCCC = -1310,8 °C (Heizzentrale, BPH),
 # 0x04B0 = 120,0 °C, 0x34BC = 1350,0 °C (EOS bei kaltem Ofen an allen freien Fuehlern)
-NO_SENSOR = frozenset({0x0FA0, 0x2710, 0xCCCC, 0x04B0, 0x34BC})
+# 0x3334 = 1310,8 °C (ohne Vorzeichen gelesenes 0xCCCC)
+NO_SENSOR = frozenset({0x0FA0, 0x2710, 0xCCCC, 0x3334, 0x04B0, 0x34BC})
 BLOCK_GAP = 8
 BLOCK_LEN = 60
 
@@ -238,6 +239,11 @@ class BrunnerLocalClient:
         # Holding-Register ueber Input-Register derselben Adresse lesen (BRUNNER beantwortet
         # Funktion 3 nicht); wird beim ersten Schweigen auf eine Holding-Abfrage eingeschaltet
         self._hr_via_ir = False
+        # Randausgleich je Leseblock: (Art, Start) -> Register davor lesbar?
+        self._pad_ok: dict[tuple[str, int], bool] = {}
+        self._known = frozenset(
+            (r["kind"], r["reg"]) for grp in self._map.values() for r in grp.get("registers", [])
+        )
         self._live: dict[str, dict[str, Any]] = {}
         self._poll_lock = asyncio.Lock()
         self._polled_at = 0.0
@@ -306,9 +312,9 @@ class BrunnerLocalClient:
     async def _read_regs(self, kind: str, start: int, count: int) -> list[int | None]:
         """Register start..start+count-1 lesen, mit den Eigenheiten des BRUNNER-Energiemanagers.
 
-        * Er liefert den ersten (laut Brunner auch den letzten) Wert einer Abfrage falsch: Es
-          wird ein Register davor und eins danach mitgelesen und verworfen. Kennt das Geraet die
-          Nachbarregister nicht (Modbus-Exception), wird ohne Rand gelesen.
+        * An der ersten Stelle einer Antwort steht der Wert des letzten abgefragten Registers
+          (gemessen an einer Anlage; die Brunner-Anleitung rät, eine Adresse vorher zu beginnen).
+          Siehe _read_fixed.
         * Funktion 3 (Holding-Register) beantwortet er nicht: Schweigt das Geraet darauf, werden
           Holding-Register ueber Input-Register derselben Adresse gelesen (wie in der Brunner-
           Anleitung). Adressen, unter denen ein anderes Input-Register liegt, bleiben dann leer.
@@ -317,7 +323,7 @@ class BrunnerLocalClient:
         if kind == "HR" and self._hr_via_ir:
             fc_kind = "IR"
         try:
-            regs: list[int | None] = list(await self._read_padded(fc_kind, start, count))
+            regs: list[int | None] = list(await self._read_fixed(fc_kind, start, count))
         except (TimeoutError, asyncio.TimeoutError):
             if kind != "HR" or self._hr_via_ir:
                 raise
@@ -328,14 +334,35 @@ class BrunnerLocalClient:
             regs = [None if (start + i) in self._irs else r for i, r in enumerate(regs)]
         return regs
 
-    async def _read_padded(self, kind: str, start: int, count: int) -> list[int]:
+    async def _read_fixed(self, kind: str, start: int, count: int) -> list[int]:
+        """Liest so, dass der falsche erste Wert nicht gebraucht wird.
+
+        Bevorzugt: ein Register davor mitlesen und verwerfen. Unbekannte Adressen beantwortet der
+        Energiemanager aber nicht (keine Exception, sondern Schweigen); deshalb nur, wenn das
+        Register davor in der Registerkarte steht oder sich schon als lesbar gezeigt hat. Sonst:
+        den Block normal lesen und das erste Register einzeln nachlesen (bei einem einzelnen
+        Register ist das erste zugleich das letzte, der Wert stimmt). Geraete ohne diese Eigenheit
+        liefern in beiden Faellen dieselben Werte.
+        """
         addr = start + self.offset
-        if addr >= 1 and count + 2 <= MAX_REGS:
+        key = (kind, start)
+        pad = self._pad_ok.get(key)
+        if pad is None:
+            pad = (kind, start - 1) in self._known
+        if pad and addr >= 1 and count + 1 <= MAX_REGS:
             try:
-                return (await self._modbus.read(kind, addr - 1, count + 2))[1:-1]
+                regs = (await self._modbus.read(kind, addr - 1, count + 1))[1:]
+                self._pad_ok[key] = True
+                return regs
             except BrunnerModbusError:
-                pass  # Nachbarregister unbekannt: ohne Rand lesen
-        return await self._modbus.read(kind, addr, count)
+                self._pad_ok[key] = False
+            except (TimeoutError, asyncio.TimeoutError):
+                self._pad_ok[key] = False  # Register davor unbekannt: kuenftig ohne
+        regs = await self._modbus.read(kind, addr, count)
+        if count > 1:
+            regs = list(regs)
+            regs[0] = (await self._modbus.read(kind, addr, 1))[0]
+        return regs
 
     async def test_connection(self) -> None:
         """Prueft, ob das Geraet per Modbus antwortet (eine Modbus-Exception zaehlt als Antwort)."""
@@ -373,6 +400,7 @@ class BrunnerLocalClient:
         requests = 0
         t0 = time.monotonic()
         conn_error: Exception | None = None
+        timeouts = 0  # Zeitueberschreitungen in Folge
         for kind, start, cnt in blocks(sorted(wanted)):
             if conn_error is not None:
                 break
@@ -380,10 +408,20 @@ class BrunnerLocalClient:
                 requests += 1
                 regs = await self._read_regs(kind, start, cnt)
                 raw.update({(kind, start + i): r for i, r in enumerate(regs) if r is not None})
+                timeouts = 0
                 continue
             except BrunnerModbusError:
                 pass  # Block mit Luecke: einzeln nachlesen
-            except (OSError, TimeoutError, EOFError, asyncio.IncompleteReadError) as err:
+            except (TimeoutError, asyncio.TimeoutError) as err:
+                # Der Energiemanager schweigt auf Adressen, die er nicht kennt. Ein einzelner
+                # Block darf deshalb nicht die ganze Abfrage abbrechen; erst zwei in Folge.
+                timeouts += 1
+                berr[f"{kind}{start}"] = "keine Antwort"
+                if timeouts >= 2:
+                    conn_error = err
+                    break
+                continue
+            except (OSError, EOFError, asyncio.IncompleteReadError) as err:
                 conn_error = err
                 break
             for reg in range(start, start + cnt):

@@ -18,6 +18,13 @@ Das passende Dashboard: [Brunner Dashboard](https://github.com/Grammy112/brunner
 
 # Änderungen
 
+## 1.7.2
+
+- Behoben: Ab dem PV-Block blieben bei einer echten Anlage alle Werte leer (PV, Wärmepumpe, BSH, BPH, EOS). Der Energiemanager beantwortet Abfragen nicht, die an einer Adresse beginnen oder enden, die er nicht kennt; der Randausgleich aus 1.7.0 hat genau solche Adressen mitgelesen.
+- Der falsche erste Wert einer Antwort wird jetzt so ausgeglichen: Liegt direkt davor ein bekanntes Register, wird es mitgelesen und verworfen; sonst wird das erste Register einzeln nachgelesen. Über das Blockende hinaus wird nicht mehr gelesen.
+- Ein einzelner Block ohne Antwort bricht die Abfrage nicht mehr ab; erst zwei in Folge gelten als Verbindungsfehler.
+- Weiterer Platzhalter: 1310,8 °C (0x3334).
+
 ## 1.7.1
 
 - Bestätigt an einer echten Anlage: Ohne den Randausgleich aus 1.7.0 steht im ersten Register jedes Blocks der Wert des letzten Registers (z. B. „Pellets heute“ = „Pellets akt. Jahr“, „EOS Brennraum“ = Batteriespannung). Ab 1.7.0 stimmen diese Werte.

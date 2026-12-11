@@ -1,6 +1,7 @@
 """Eigenheiten des echten BRUNNER-Energiemanagers (gemessen an einer Anlage):
 
-* der erste und der letzte Wert jeder Abfrage sind falsch,
+* an der ersten Stelle jeder Antwort steht der Wert des letzten abgefragten Registers,
+* Abfragen, die an einer unbekannten Adresse beginnen oder enden, beantwortet er nicht,
 * Funktion 3 (Holding-Register) wird nie beantwortet,
 * 0x0FA0 (400,0 °C), 0x2710 (1000,0 °C) und 0xCCCC (-1310,8 °C) stehen fuer einen
   nicht angeschlossenen Fuehler.
@@ -42,12 +43,14 @@ async def test_brunner_quirks(hass, monkeypatch):
     local = await _local(hass)
     calls: list[tuple[str, int, int]] = []
 
+    known = {r["reg"] for g in local.load_register_map().values() for r in g["registers"]}
+
     async def fake_read(self, kind, address, count=1):
         calls.append((kind, address, count))
-        if kind == "HR":
+        if kind == "HR" or address not in known or address + count - 1 not in known:
             raise TimeoutError
         vals = [truth(address + i) for i in range(count)]
-        vals[0] = vals[-1] = 0xBEEF
+        vals[0] = vals[-1]
         return vals
 
     monkeypatch.setattr(local._ModbusTcp, "read", fake_read)
@@ -65,9 +68,10 @@ async def test_brunner_quirks(hass, monkeypatch):
     assert live["2955"]["value"] is None  # kein Fuehler statt 120,0 °C
     assert live["2976"]["value"] == truth(2976)  # Holding-Register ueber Input-Register
     assert live["3185h"]["value"] is None  # unter 3185 liegt ein anderes Input-Register
-    # jede Leseabfrage beginnt ein Register vorher und endet eins danach
-    starts = {c[1] for c in calls if c[0] == "IR"}
-    assert 2940 in starts and 2941 not in starts
+    assert live["3333"]["value"] == round(truth(3333) / 10, 2)  # Block nach unbekannter Adresse
+    assert live["3331"]["value"] == truth(3331)
+    # keine Abfrage beginnt oder endet an einer unbekannten Adresse
+    assert all(a in known and a + n - 1 in known for k, a, n in calls if k == "IR")
 
 
 async def test_well_behaved_device_unchanged(hass, monkeypatch):
