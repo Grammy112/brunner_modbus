@@ -14,4 +14,12 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r requirements_test.txt
-      - run: pytest -q
+      - name: pytest
+        shell: bash
+        run: |
+          set +e
+          pytest -rA --tb=short -p no:cacheprovider 2>&1 | tee out.txt
+          status=${PIPESTATUS[0]}
+          # Ergebnis auch ohne Anmeldung sichtbar (Annotationen)
+          grep -E "^(PASSED|FAILED|ERROR)|Error:|assert |^E  " out.txt | head -40 | sed 's/^/::notice::/'
+          exit $status
